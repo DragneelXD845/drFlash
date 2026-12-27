@@ -1,0 +1,82 @@
+# Aturan Fork
+
+Fork dari [EtchDroid](https://github.com/EtchDroid/EtchDroid) oleh Davide Depau, dimodifikasi oleh DragneelXD845.
+Lisensi tetap **GPL v3**.
+
+Prinsip utama: **tambah file baru, sesedikit mungkin mengubah file asli.**
+
+## 1. Lisensi dan identitas
+
+- [ ] `LICENSE` dan pemberitahuan hak cipta asli tidak dihapus.
+- [ ] README menyebut bahwa ini fork yang dimodifikasi, beserta tanggalnya.
+- [ ] Source code setiap rilis tersedia, dengan tag yang sama dengan APK-nya.
+- [ ] Nama, ikon, dan banner berbeda dari aslinya, dan tidak terkesan resmi.
+- [ ] Library atau kode tambahan cocok dengan GPL v3.
+
+## 2. Aturan kode
+
+| Hal | Aturan |
+| --- | --- |
+| Nama paket | Ubah `applicationId` saja. `namespace` dan folder `eu/depau/etchdroid` tetap. |
+| Nama dan ikon | Timpa lewat `app/src/foss/res/`, jangan ubah `app/src/main/res/`. |
+| Teks "EtchDroid" | Timpa per bahasa yang didukung (`values`, `values-id`) atau pakai skrip pengganti. Jangan edit semua terjemahan dengan tangan. |
+| Tema | Warna baru di `ui/theme/BrandColor.kt`. Di `Theme.kt` ubah hanya rujukan warnanya. |
+| Fitur baru | Taruh di `eu/depau/etchdroid/extra/`. Di file asli cukup satu baris pemanggil, beri komentar `// tambahan fork`. |
+| Format | Jangan auto-format atau "optimize imports" pada file asli. |
+| Commit | Satu commit untuk satu perubahan. |
+
+## 3. Varian build
+
+Rilis memakai varian `foss` (tanpa Sentry, Firebase, dan Google Play).
+`ETCHDROID_ENABLE_SENTRY` tidak boleh diisi.
+
+```bash
+./gradlew assembleFossDebug
+./gradlew testFossDebugUnitTest
+```
+
+## 4. Sinkron dengan repo asli
+
+Lakukan minimal setiap ada rilis baru.
+
+```bash
+# sekali saja
+git remote add upstream https://github.com/EtchDroid/EtchDroid.git
+git config rerere.enabled true
+
+# setiap sinkron
+git switch main && git pull
+git fetch upstream
+git switch -c sync-upstream
+git merge upstream/main
+git push -u origin sync-upstream   # lalu buat PR ke main fork ini
+```
+
+Jangan pakai tombol **Discard commits** di GitHub, karena perubahan fork akan hilang.
+
+### Cek setelah sinkron
+
+- [ ] Build dan unit test `foss` berhasil.
+- [ ] Aplikasi sudah dicoba di HP.
+- [ ] Tidak ada telemetri, tautan donasi asli, atau nama "EtchDroid" yang muncul lagi di dalam aplikasi.
+- [ ] `versionCode` rilis lebih tinggi dari rilis fork sebelumnya.
+
+## 5. Keamanan rilis
+
+- [ ] Keystore dan kata sandi tidak pernah masuk repo (simpan di GitHub Secrets).
+- [ ] Keystore punya cadangan di tempat aman.
+
+## 6. Daftar file asli yang diubah
+
+Perbarui setiap kali mengubah file milik repo asli.
+
+Daftar file asli yang diubah bisa dicek dengan (clone harus lengkap, bukan `--depth`):
+
+```bash
+git fetch upstream
+git diff --name-only --diff-filter=MDR upstream/main...HEAD
+```
+
+| File | Alasan |
+| --- | --- |
+| _(belum ada)_ | |
