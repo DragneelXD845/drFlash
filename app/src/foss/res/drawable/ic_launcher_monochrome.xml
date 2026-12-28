@@ -6,7 +6,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!-- Diskalakan agar tetap di dalam safe zone 66dp -->
-    <group android:pivotX="54" android:pivotY="55.5" android:scaleX="0.57" android:scaleY="0.57" android:translateY="-1.5">
+    <group android:pivotX="54" android:pivotY="55.5" android:scaleX="0.57" android:scaleY="0.57" android:translateY="1.5">
         <path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
         <group android:pivotX="54" android:scaleX="-1">
             <path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
