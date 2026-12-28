@@ -4,6 +4,7 @@ import eu.depau.etchdroid.extra.TerminalRadio
 import eu.depau.etchdroid.extra.TerminalDrivePicker
 import androidx.compose.foundation.BorderStroke
 import eu.depau.etchdroid.extra.LocalTerminal
+import eu.depau.etchdroid.extra.TerminalSupportList
 import eu.depau.etchdroid.extra.TerminalDrives
 import eu.depau.etchdroid.extra.TerminalButton
 import eu.depau.etchdroid.extra.TerminalStartLayout
@@ -991,6 +992,10 @@ fun ItemSupportEntry(
 fun WhatCanIWriteBottomSheet(onDismissRequest: () -> Unit, darkTheme: Boolean = false) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) {
+        if (LocalTerminal.current) { // tambahan fork
+            TerminalSupportList(onDismissRequest)
+            return@ModalBottomSheet
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
