@@ -65,6 +65,10 @@ android {
             isDefault = true
             dimension = "store"
             buildConfigField("boolean", "PLAY_STORE", "false")
+            // tambahan fork: identitas drFlash
+            applicationId = "com.dragneel.drflash"
+            versionCode = 2801
+            versionNameSuffix = "-xd.1"
         }
         create("gplay") {
             dimension = "store"
