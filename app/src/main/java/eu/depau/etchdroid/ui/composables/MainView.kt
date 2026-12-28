@@ -12,6 +12,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import eu.depau.etchdroid.ThemeMode
 import eu.depau.etchdroid.ui.IThemeViewModel
 import eu.depau.etchdroid.ui.theme.EtchDroidTheme
 
@@ -27,7 +28,8 @@ fun MainView(
     val darkMode by viewModel.darkMode
 
     EtchDroidTheme(
-        darkTheme = darkMode, dynamicColor = uiState.dynamicColors
+        darkTheme = darkMode, dynamicColor = uiState.dynamicColors,
+        terminal = uiState.themeMode == ThemeMode.TERMINAL // tambahan fork
     ) {
         Surface(
             modifier = Modifier

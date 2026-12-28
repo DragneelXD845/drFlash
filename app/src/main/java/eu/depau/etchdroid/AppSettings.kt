@@ -10,7 +10,7 @@ interface SettingChangeListener {
 }
 
 enum class ThemeMode {
-    SYSTEM, LIGHT, DARK
+    SYSTEM, LIGHT, DARK, TERMINAL // tambahan fork: TERMINAL
 }
 
 class AppSettings(context: Context, val tileId: Int? = null) : SettingsChangeNotifier {
@@ -25,7 +25,7 @@ class AppSettings(context: Context, val tileId: Int? = null) : SettingsChangeNot
         listeners.forEach { it.refreshSettings(this) }
     }
 
-    var themeMode: ThemeMode by settings.delegate("theme_mode", ThemeMode.SYSTEM)
+    var themeMode: ThemeMode by settings.delegate("theme_mode", ThemeMode.TERMINAL) // tambahan fork
     var dynamicColors: Boolean by settings.delegate("dynamic_colors", false)
     var showNotificationsBanner: Boolean by settings.delegate("show_notifications_banner", true)
     var showTelemetryBanner: Boolean by settings.delegate("show_telemetry_banner", true)

@@ -530,6 +530,7 @@ fun StartView(
             when (uiState.themeMode) {
                 ThemeMode.SYSTEM -> systemInDarkMode
                 ThemeMode.DARK -> true
+                ThemeMode.TERMINAL -> true // tambahan fork
                 else -> false
             }
         }
@@ -642,7 +643,20 @@ fun StartView(
                             onClick = { setThemeMode(ThemeMode.DARK) })
                     })
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // tambahan fork: tema Terminal
+                DropdownMenuItem(
+                    onClick = { setThemeMode(ThemeMode.TERMINAL) },
+                    text = { Text(stringResource(R.string.theme_terminal)) },
+                    leadingIcon = {
+                        RadioButton(
+                            modifier = Modifier.size(20.dp),
+                            selected = uiState.themeMode == ThemeMode.TERMINAL,
+                            onClick = { setThemeMode(ThemeMode.TERMINAL) })
+                    })
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    uiState.themeMode != ThemeMode.TERMINAL // tambahan fork
+                ) {
                     DropdownMenuItem(
                         onClick = { setDynamicTheme(!uiState.dynamicColors) },
                         text = { Text(stringResource(R.string.dynamic_colors)) },

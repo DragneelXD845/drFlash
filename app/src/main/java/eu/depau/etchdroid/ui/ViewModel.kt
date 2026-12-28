@@ -49,6 +49,7 @@ interface IThemeViewModel<T> : IViewModel<T> where T : IThemeState {
                     when (stateValue.themeMode) {
                         ThemeMode.SYSTEM -> systemInDarkMode
                         ThemeMode.DARK -> true
+                        ThemeMode.TERMINAL -> true // tambahan fork
                         ThemeMode.LIGHT -> false
                     }
                 }

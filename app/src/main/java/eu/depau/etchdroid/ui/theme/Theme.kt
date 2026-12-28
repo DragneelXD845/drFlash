@@ -90,9 +90,11 @@ fun EtchDroidTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
+    terminal: Boolean = false, // tambahan fork
     content: @Composable EtchDroidThemeScope.() -> Unit
 ) {
     val colorScheme = when {
+        terminal -> TerminalColorScheme // tambahan fork
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -114,11 +116,12 @@ fun EtchDroidTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = if (terminal) TerminalTypography else Typography, // tambahan fork
+        shapes = if (terminal) TerminalShapes else MaterialTheme.shapes, // tambahan fork
         content = {
             EtchDroidThemeScope(
                 darkTheme,
-                dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                !terminal && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             ).content()
         }
     )
