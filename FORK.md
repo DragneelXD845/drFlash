@@ -82,6 +82,8 @@ git diff --name-only --diff-filter=MDR upstream/main...HEAD
 | `app/build.gradle.kts` | Identitas drFlash di blok `foss`, dan tanda tangan dari environment (blok di akhir file). |
 | `app/src/main/java/eu/depau/etchdroid/AppSettings.kt` | Tema Terminal. |
 | `app/src/main/java/eu/depau/etchdroid/ui/ViewModel.kt` | Tema Terminal. |
-| `app/src/main/java/eu/depau/etchdroid/ui/MainActivity.kt` | Tema Terminal. |
+| `app/src/main/java/eu/depau/etchdroid/ui/MainActivity.kt` | Tema dan beranda Terminal. |
 | `app/src/main/java/eu/depau/etchdroid/ui/composables/MainView.kt` | Tema Terminal. |
 | `app/src/main/java/eu/depau/etchdroid/ui/theme/Theme.kt` | Tema Terminal. |
+| `app/src/main/java/eu/depau/etchdroid/ui/ProgressActivity.kt` | Layar Terminal (isi di `extra/`). |
+| `app/src/main/java/eu/depau/etchdroid/ui/ConfirmOperationActivity.kt` | Layar Terminal (isi di `extra/`). |

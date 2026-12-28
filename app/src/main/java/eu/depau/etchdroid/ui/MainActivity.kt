@@ -1,5 +1,10 @@
 package eu.depau.etchdroid.ui
 
+import eu.depau.etchdroid.extra.LocalTerminal
+import eu.depau.etchdroid.extra.TerminalDrives
+import eu.depau.etchdroid.extra.TerminalButton
+import eu.depau.etchdroid.extra.TerminalStartLayout
+import eu.depau.etchdroid.extra.forkButtonShape
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.IntentFilter
@@ -410,6 +415,11 @@ fun StartViewLayout(
     dropdownMenu: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    if (LocalTerminal.current) { // tambahan fork
+        TerminalStartLayout(modifier, title, logo, mainButton, bottomButton, menuButton, dropdownMenu)
+        content()
+        return
+    }
     ScreenSizeLayoutSelector(
         modifier = modifier,
         normal = {
@@ -543,11 +553,12 @@ fun StartView(
             .fillMaxSize(),
         title = {
             Text(
-                text = "EtchDroid",
+                text = if (LocalTerminal.current) stringResource(R.string.app_name) + "_" else "EtchDroid", // tambahan fork
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp),
             )
         },
         logo = {
+            if (LocalTerminal.current) TerminalDrives(uiState.massStorageDevices) else // tambahan fork
             Icon(
                 modifier = Modifier
                     .size(128.dp)
@@ -575,6 +586,7 @@ fun StartView(
         },
         mainButton = {
             val label = stringResource(R.string.write_an_image)
+            if (LocalTerminal.current) TerminalButton("[ $label ]", onCTAClick, Modifier.appiumTag("writeImageCTA")) else // tambahan fork
             ExtendedFloatingActionButton(
                 onClick = onCTAClick,
                 modifier = Modifier.appiumTag("writeImageCTA"),
@@ -591,7 +603,7 @@ fun StartView(
             )
         },
         bottomButton = {
-            OutlinedButton(onClick = { whatCanIWriteOpen = true }) {
+            OutlinedButton(shape = forkButtonShape(), onClick = { whatCanIWriteOpen = true }) {
                 Text(stringResource(R.string.whats_supported))
             }
         },
@@ -890,7 +902,7 @@ fun UsbDevicePickerBottomSheet(
                             .appiumTag("usbDeviceListItem")
                             .clickable { selectDevice(device) },
                         headlineContent = { Text(device.name) },
-                        supportingContent = { Text(device.vidpid, fontStyle = FontStyle.Italic) },
+                        supportingContent = { Text(if (LocalTerminal.current) "[ OK ] ${device.vidpid}" else device.vidpid, fontStyle = FontStyle.Italic) }, // tambahan fork
                         leadingContent = {
                             Icon(
                                 imageVector = ImageVector.vectorResource(

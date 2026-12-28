@@ -1,5 +1,10 @@
 package eu.depau.etchdroid.ui
 
+import eu.depau.etchdroid.extra.LocalTerminal
+import eu.depau.etchdroid.extra.TerminalProgress
+import eu.depau.etchdroid.extra.TerminalResult
+import eu.depau.etchdroid.extra.TerminalFailure
+import eu.depau.etchdroid.extra.forkButtonShape
 import android.Manifest.permission
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -460,7 +465,9 @@ fun JobInProgressView(
     val isFirmware = rememberIsUf2(uiState.sourceUri)
 
     KeepScreenOn()
-    JobInProgressViewLayout(
+    if (LocalTerminal.current) TerminalProgress( // tambahan fork
+        uiState, isFirmware, requestNotificationsPermission, dismissNotificationsBanner, cancelVerification
+    ) else JobInProgressViewLayout(
         modifier = Modifier.fillMaxSize(),
         title = {
             Text(
@@ -675,6 +682,7 @@ fun JobInProgressView(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                     ) {
                         OutlinedButton(
+                            shape = forkButtonShape(), // tambahan fork
                             modifier = Modifier
                                 .appiumTag("notifications_dismiss_button")
                                 .telemetryTag("notifications_dismiss_button"),
@@ -687,6 +695,7 @@ fun JobInProgressView(
                             Text(text = stringResource(R.string.no_thanks))
                         }
                         Button(
+                            shape = forkButtonShape(), // tambahan fork
                             modifier = Modifier
                                 .appiumTag("notifications_enable_button")
                                 .telemetryTag("notifications_enable_button"),
@@ -779,6 +788,7 @@ fun JobInProgressView(
 
             if (uiState.isVerifying) {
                 OutlinedButton(
+                    shape = forkButtonShape(), // tambahan fork
                     modifier = Modifier
                         .appiumTag("skip_verification_button")
                         .telemetryTag("skip_verification_button")
@@ -948,6 +958,7 @@ fun SuccessView(isFirmware: Boolean = false) {
                 LottieCompositionSpec.RawRes(R.raw.animated_check)
             )
 
+            if (LocalTerminal.current) TerminalResult() else // tambahan fork
             Column(
                 modifier = Modifier
                     .padding(32.dp)
@@ -980,7 +991,7 @@ fun SuccessView(isFirmware: Boolean = false) {
             val reviewHelper = remember { activity?.let { WriteReviewHelper(it) } }
 
             if (reviewHelper != null) {
-                OutlinedButton(onClick = { reviewHelper.launchReviewFlow() }) {
+                OutlinedButton(shape = forkButtonShape(), onClick = { reviewHelper.launchReviewFlow() }) {
                     Text(
                         text = if (reviewHelper.isGPlayFlavor) stringResource(
                             R.string.write_a_review
@@ -990,7 +1001,7 @@ fun SuccessView(isFirmware: Boolean = false) {
                 }
             }
             if (!BuildConfig.PLAY_STORE) {
-                OutlinedButton(onClick = {
+                OutlinedButton(shape = forkButtonShape(), onClick = {
                     activity?.startActivity(
                         Intent(
                             Intent.ACTION_VIEW,
@@ -1002,7 +1013,7 @@ fun SuccessView(isFirmware: Boolean = false) {
                 }
             }
             val context = LocalContext.current
-            OutlinedButton(onClick = {
+            OutlinedButton(shape = forkButtonShape(), onClick = {
                 context.startActivity(Intent(context, MainActivity::class.java).apply {
                     flags =
                         Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -1202,6 +1213,7 @@ fun FatalErrorView(
             }
         },
         icon = {
+            if (LocalTerminal.current) TerminalFailure() else // tambahan fork
             Icon(
                 modifier = Modifier.size(256.dp),
                 imageVector = ImageVector.vectorResource(
@@ -1214,11 +1226,11 @@ fun FatalErrorView(
             val context = LocalContext.current
             val activity = context.activity
             if (canSendFeedback) {
-                OutlinedButton(onClick = { feedbackOpen = true }) {
+                OutlinedButton(shape = forkButtonShape(), onClick = { feedbackOpen = true }) {
                     Text(text = stringResource(R.string.send_feedback))
                 }
             } else {
-                OutlinedButton(onClick = {
+                OutlinedButton(shape = forkButtonShape(), onClick = {
                     activity?.startActivity(
                         Intent(
                             Intent.ACTION_VIEW,
@@ -1231,7 +1243,7 @@ fun FatalErrorView(
             }
 
             if (exception is VerificationFailedException && activity != null) {
-                Button(onClick = {
+                Button(shape = forkButtonShape(), onClick = {
                     val serviceIntent = getStartJobIntent(
                         imageUri,
                         device,

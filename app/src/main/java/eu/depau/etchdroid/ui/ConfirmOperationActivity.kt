@@ -1,5 +1,8 @@
 package eu.depau.etchdroid.ui
 
+import eu.depau.etchdroid.extra.ForkCard
+import eu.depau.etchdroid.extra.LocalTerminal
+import eu.depau.etchdroid.extra.forkButtonShape
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -395,6 +398,7 @@ fun ConfirmationViewLayout(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
                     ) {
+                        if (LocalTerminal.current) Text("|\nv", textAlign = TextAlign.Center) else // tambahan fork
                         Icon(
                             modifier = Modifier.size(48.dp),
                             imageVector = Icons.TwoTone.ArrowDownward,
@@ -525,7 +529,7 @@ fun ConfirmationView(
             )
         },
         sourceCard = { modifier, fillMaxSize ->
-            Card(modifier) {
+            ForkCard(modifier, accent = MaterialTheme.colorScheme.primary) { // tambahan fork
                 Row(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
@@ -533,7 +537,7 @@ fun ConfirmationView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Start
                 ) {
-                    Icon(
+                    if (!LocalTerminal.current) Icon( // tambahan fork
                         modifier = Modifier
                             .size(128.dp)
                             .padding(16.dp, 16.dp, 0.dp, 16.dp),
@@ -595,12 +599,12 @@ fun ConfirmationView(
             }
         },
         destinationCard = { modifier ->
-            Card(modifier) {
+            ForkCard(modifier, accent = MaterialTheme.colorScheme.error) { // tambahan fork
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Start
                 ) {
-                    Icon(
+                    if (!LocalTerminal.current) Icon( // tambahan fork
                         modifier = Modifier
                             .size(128.dp)
                             .padding(16.dp, 16.dp, 0.dp, 16.dp),
@@ -639,6 +643,7 @@ fun ConfirmationView(
                             )
                         }
                         Button(
+                            shape = forkButtonShape(), // tambahan fork
                             modifier = Modifier.appiumTag("grantUsbPermissionButton"),
                             onClick = askUsbPermission,
                             enabled = !uiState.hasUsbPermission,
@@ -675,7 +680,8 @@ fun ConfirmationView(
             val contentColor =
                 if (isWarning) MaterialTheme.colorScheme.onErrorContainer
                 else MaterialTheme.colorScheme.onSecondaryContainer
-            Card(
+            ForkCard( // tambahan fork
+                accent = contentColor,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
@@ -691,7 +697,7 @@ fun ConfirmationView(
                     horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.Start),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
+                    if (!LocalTerminal.current) Icon( // tambahan fork
                         modifier = Modifier.size(48.dp),
                         imageVector =
                             if (isWarning) Icons.TwoTone.Warning else Icons.TwoTone.DeveloperBoard,
@@ -699,7 +705,7 @@ fun ConfirmationView(
                     )
                     Column {
                         Text(
-                            text = stringResource(title),
+                            text = (if (LocalTerminal.current && isWarning) "[WARN] " else "") + stringResource(title), // tambahan fork
                             style = MaterialTheme.typography.labelLarge,
                             color = contentColor
                         )
@@ -713,12 +719,13 @@ fun ConfirmationView(
             }
         },
         cancelButton = {
-            OutlinedButton(onClick = onCancel) {
+            OutlinedButton(shape = forkButtonShape(), onClick = onCancel) {
                 Text(stringResource(R.string.cancel))
             }
         },
         confirmButton = {
             Button(
+                shape = forkButtonShape(), // tambahan fork
                 modifier = Modifier.appiumTag("writeImageButton"),
                 onClick = onConfirm,
                 enabled = uiState.selectedDevice != null && uiState.hasUsbPermission
@@ -785,7 +792,7 @@ fun LayFlatOnTableBottomSheet(
                         sheetState.hide()
                     }
                 }
-                Button(onClick = { hideSheet = true }) {
+                Button(shape = forkButtonShape(), onClick = { hideSheet = true }) {
                     Text(
                         modifier = Modifier.appiumTag("layFlatSkipButton"),
                         text = stringResource(R.string.continue_)
@@ -895,7 +902,7 @@ fun LayFlatOnTableBottomSheet(
                         sheetState.hide()
                     }
                 }
-                OutlinedButton(onClick = { hideSheet = true }) {
+                OutlinedButton(shape = forkButtonShape(), onClick = { hideSheet = true }) {
                     Text(
                         modifier = Modifier.appiumTag("layFlatSkipButton"),
                         text = stringResource(R.string.skip)
