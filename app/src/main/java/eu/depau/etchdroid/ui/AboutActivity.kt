@@ -1,5 +1,8 @@
 package eu.depau.etchdroid.ui
 
+import eu.depau.etchdroid.extra.LocalTerminal
+import eu.depau.etchdroid.extra.TerminalAbout
+import eu.depau.etchdroid.extra.forkButtonShape
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
@@ -89,6 +92,11 @@ fun AboutViewLayout(
     actionButtons: @Composable () -> Unit,
     content: @Composable () -> Unit = {},
 ) {
+    if (LocalTerminal.current) { // tambahan fork
+        TerminalAbout(modifier, actionButtons)
+        content()
+        return
+    }
     ScreenSizeLayoutSelector(
         modifier = modifier,
         normal = {
@@ -314,6 +322,7 @@ fun AboutView(viewModel: ThemeViewModel) {
         actionButtons = {
             val activity = LocalContext.current.activity
             OutlinedButton(
+                shape = forkButtonShape(), // tambahan fork
                 onClick = {
                     activity?.startActivity(
                         Intent(
@@ -327,6 +336,7 @@ fun AboutView(viewModel: ThemeViewModel) {
             }
             if (!BuildConfig.PLAY_STORE) {
                 OutlinedButton(
+                    shape = forkButtonShape(), // tambahan fork
                     onClick = {
                         activity?.startActivity(
                             Intent(
@@ -336,12 +346,12 @@ fun AboutView(viewModel: ThemeViewModel) {
                         )
                     }
                 ) {
-                    Text(stringResource(R.string.support_the_project))
+                    Text(stringResource(if (LocalTerminal.current) R.string.support_original_developer else R.string.support_the_project)) // tambahan fork
                 }
             }
             val reviewHelper = remember { activity?.let { WriteReviewHelper(it) } }
             if (reviewHelper != null) {
-                OutlinedButton(onClick = { reviewHelper.launchReviewFlow() }) {
+                OutlinedButton(shape = forkButtonShape(), onClick = { reviewHelper.launchReviewFlow() }) {
                     Text(
                         text = if (reviewHelper.isGPlayFlavor) stringResource(
                             R.string.write_a_review

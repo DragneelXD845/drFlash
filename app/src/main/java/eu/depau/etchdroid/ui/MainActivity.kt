@@ -1,5 +1,8 @@
 package eu.depau.etchdroid.ui
 
+import eu.depau.etchdroid.extra.TerminalRadio
+import eu.depau.etchdroid.extra.TerminalDrivePicker
+import androidx.compose.foundation.BorderStroke
 import eu.depau.etchdroid.extra.LocalTerminal
 import eu.depau.etchdroid.extra.TerminalDrives
 import eu.depau.etchdroid.extra.TerminalButton
@@ -621,9 +624,10 @@ fun StartView(
                 expanded = menuOpen,
                 scrollState = menuScrollState,
                 onDismissRequest = { menuOpen = false },
+                border = if (LocalTerminal.current) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null, // tambahan fork
             ) {
                 Text(
-                    stringResource(R.string.style),
+                    (if (LocalTerminal.current) "# " else "") + stringResource(R.string.style), // tambahan fork
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(12.dp, 0.dp)
                 )
@@ -633,6 +637,7 @@ fun StartView(
                     onClick = { setThemeMode(ThemeMode.SYSTEM) },
                     text = { Text(stringResource(R.string.device_setting)) },
                     leadingIcon = {
+                        if (LocalTerminal.current) TerminalRadio(uiState.themeMode == ThemeMode.SYSTEM) else // tambahan fork
                         RadioButton(
                             modifier = Modifier.size(20.dp),
                             selected = uiState.themeMode == ThemeMode.SYSTEM,
@@ -641,6 +646,7 @@ fun StartView(
                 DropdownMenuItem(
                     onClick = { setThemeMode(ThemeMode.LIGHT) },
                     text = { Text(stringResource(R.string.light)) }, leadingIcon = {
+                        if (LocalTerminal.current) TerminalRadio(uiState.themeMode == ThemeMode.LIGHT) else // tambahan fork
                         RadioButton(
                             modifier = Modifier.size(20.dp),
                             selected = uiState.themeMode == ThemeMode.LIGHT,
@@ -649,6 +655,7 @@ fun StartView(
                 DropdownMenuItem(
                     onClick = { setThemeMode(ThemeMode.DARK) },
                     text = { Text(stringResource(R.string.dark)) }, leadingIcon = {
+                        if (LocalTerminal.current) TerminalRadio(uiState.themeMode == ThemeMode.DARK) else // tambahan fork
                         RadioButton(
                             modifier = Modifier.size(20.dp),
                             selected = uiState.themeMode == ThemeMode.DARK,
@@ -660,6 +667,7 @@ fun StartView(
                     onClick = { setThemeMode(ThemeMode.TERMINAL) },
                     text = { Text(stringResource(R.string.theme_terminal)) },
                     leadingIcon = {
+                        if (LocalTerminal.current) TerminalRadio(uiState.themeMode == ThemeMode.TERMINAL) else // tambahan fork
                         RadioButton(
                             modifier = Modifier.size(20.dp),
                             selected = uiState.themeMode == ThemeMode.TERMINAL,
@@ -882,6 +890,10 @@ fun UsbDevicePickerBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = bottomSheetState,
     ) {
+        if (LocalTerminal.current) { // tambahan fork
+            TerminalDrivePicker(availableDevices(), selectDevice, onDismissRequest)
+            return@ModalBottomSheet
+        }
         Text(
             text = if (anyDeviceAvailable) stringResource(
                 R.string.select_a_usb_drive

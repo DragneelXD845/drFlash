@@ -43,7 +43,7 @@ fun forkButtonShape(): Shape = if (LocalTerminal.current) TerminalCorner else Bu
 @Composable
 fun TerminalPrompt(path: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
-        Text("dr@flash", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text("user@drflash", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Text(":$path$", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

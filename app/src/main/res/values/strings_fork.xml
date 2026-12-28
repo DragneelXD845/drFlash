@@ -2,4 +2,5 @@
 <resources>
     <!-- tambahan fork -->
     <string name="theme_terminal" translatable="false">Terminal</string>
+    <string name="support_original_developer" translatable="false">Support original developer</string>
 </resources>

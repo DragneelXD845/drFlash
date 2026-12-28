@@ -17,7 +17,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,7 +26,6 @@ import eu.depau.etchdroid.ui.ProgressActivityState
 import eu.depau.etchdroid.ui.composables.appiumTag
 import eu.depau.etchdroid.utils.ktexts.toHRSize
 
-private const val BAR_CELLS = 20
 private const val LOG_LINES = 12
 
 private enum class Level { INFO, OK, WARN, ERROR }
@@ -152,22 +150,7 @@ fun TerminalProgress(
             style = MaterialTheme.typography.titleLarge,
             color = color,
         )
-        Text(
-            if (state.percent < 0) "..%" else "$percent%",
-            fontSize = 56.sp,
-            lineHeight = 64.sp,
-            fontWeight = FontWeight.Bold,
-            color = color,
-        )
-        val cells = percent * BAR_CELLS / 100
-        Text(
-            "█".repeat(cells) + "░".repeat(BAR_CELLS - cells),
-            fontSize = 20.sp,
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.clearAndSetSemantics { },
-        )
+        TerminalBar(if (state.percent < 0 || waiting) -1 else percent, color)
         Text(
             when {
                 waiting -> stringResource(R.string.waiting_for_the_board_to_restart)

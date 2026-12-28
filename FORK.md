@@ -87,3 +87,4 @@ git diff --name-only --diff-filter=MDR upstream/main...HEAD
 | `app/src/main/java/eu/depau/etchdroid/ui/theme/Theme.kt` | Tema Terminal. |
 | `app/src/main/java/eu/depau/etchdroid/ui/ProgressActivity.kt` | Layar Terminal (isi di `extra/`). |
 | `app/src/main/java/eu/depau/etchdroid/ui/ConfirmOperationActivity.kt` | Layar Terminal (isi di `extra/`). |
+| `app/src/main/java/eu/depau/etchdroid/ui/AboutActivity.kt` | Layar About Terminal (isi di `extra/`). |
