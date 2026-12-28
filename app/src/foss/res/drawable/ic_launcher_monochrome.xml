@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- tambahan fork: ikon drFlash -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Diskalakan agar tetap di dalam safe zone 66dp -->
+    <group android:pivotX="54" android:pivotY="55.5" android:scaleX="0.57" android:scaleY="0.57" android:translateY="1.5">
+        <path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <group android:pivotX="54" android:scaleX="-1">
+            <path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+        <path android:pathData="M48,23H60A2,2 0,0 1,62 25V40H46V25A2,2 0,0 1,48 23ZM49,28h3.5v5h-3.5ZM55.5,28h3.5v5h-3.5Z" android:fillColor="#FFFFFF" android:fillType="evenOdd" />
+        <path android:pathData="M40,39H68V73L54,89L40,73Z" android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M58,46L47,63H54L51,78L62,59H55Z" android:fillColor="#FFFFFF" />
+    </group>
+</vector>
