@@ -182,3 +182,19 @@ if (System.getProperty("etchdroid.isGPlayFlavor") == "true" || System.getenv("ET
         getProperty("autoInstallation")!!.withGroovyBuilder { prop<Boolean>("enabled").set(false) }
     }
 }
+
+// tambahan fork: tanda tangan dari environment (GitHub Secrets).
+// Tanpa itu, debug memakai kunci bawaan Android dan release tidak ditandatangani.
+android {
+    listOf("debug", "release").forEach { type ->
+        val prefix = type.uppercase()
+        val path = System.getenv("${prefix}_KEYSTORE") ?: return@forEach
+        val config = signingConfigs.maybeCreate(type).apply {
+            storeFile = file(path)
+            storePassword = System.getenv("${prefix}_PASSWORD")
+            keyAlias = "DragneelXD845"
+            keyPassword = System.getenv("${prefix}_PASSWORD")
+        }
+        buildTypes.getByName(type).signingConfig = config
+    }
+}
