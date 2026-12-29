@@ -44,20 +44,20 @@ class LogLine(val seconds: Float, val text: String, val level: Level)
 /** Selection state of the single screen. The job itself lives in ProgressActivityViewModel. */
 class DrFlashViewModel : ViewModel() {
     var image by mutableStateOf<ImageInfo?>(null)
-        private set
+        internal set
     var sha256 by mutableStateOf<String?>(null)
-        private set
+        internal set
     var sha256Percent by mutableStateOf(0)
-        private set
+        internal set
     var devices by mutableStateOf(listOf<UsbMassStorageDeviceDescriptor>())
-        private set
+        internal set
     var selected by mutableStateOf<UsbMassStorageDeviceDescriptor?>(null)
-        private set
+        internal set
     var permission by mutableStateOf(false)
     var driveSize by mutableStateOf<Long?>(null)
-        private set
+        internal set
     var probing by mutableStateOf(false)
-        private set
+        internal set
     var overlay by mutableStateOf(Overlay.NONE)
     var windowsBypass by mutableStateOf(false)
 
