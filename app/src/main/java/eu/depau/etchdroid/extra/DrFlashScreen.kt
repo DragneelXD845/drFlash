@@ -459,7 +459,7 @@ private fun Output(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode,
                     Line("Unzip it first, then pick the unzipped file.")
                 } else {
                     Line("[WARN] this looks like a Windows ISO", TermAmber)
-                    Line(stringResource(R.string.a_regular_windows_iso_won_t_work))
+                    Line("A regular Windows ISO won't work unless it was prepared for use with dd.")
                 }
             }
 
