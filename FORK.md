@@ -86,4 +86,5 @@ git diff --name-only --diff-filter=MDR upstream/main...HEAD
 | File | Alasan |
 | --- | --- |
 | `.github/workflows/build-test-debug.yml` | Pemicu diarahkan ke branch `drFlash`. |
+| `README.md` | README khusus drFlash. |
 | `app/build.gradle.kts` | Identitas drFlash di blok `foss`, dan tanda tangan dari environment (blok di akhir file). |

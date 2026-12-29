@@ -1,83 +1,60 @@
-# EtchDroid
+# drFlash
 
 <p align="center">
-<img alt="GitHub tag (latest SemVer)" src="https://img.shields.io/github/tag/EtchDroid/EtchDroid.svg?label=latest"/> <img alt="Build and test" src="https://github.com/EtchDroid/EtchDroid/workflows/Build%20and%20test/badge.svg"/> <a href="https://hosted.weblate.org/engage/etchdroid/?utm_source=widget"><img alt="Translation status" src="https://hosted.weblate.org/widgets/etchdroid/-/svg-badge.svg"/></a> <img alt="License" src="https://img.shields.io/github/license/EtchDroid/EtchDroid.svg"/>
+<img alt="Ikon drFlash" src="app/src/foss/res/mipmap-xxxhdpi/ic_launcher.png" width="128" height="128">
 </p>
 
-<p align="center">
-<img alt="EtchDroid" src="https://etchdroid.app/assets/img/playstore_banner.png" height="250" width="512" />
-</p>
+Aplikasi Android sumber terbuka untuk menulis image ke USB drive, misalnya untuk membuat USB
+bootable saat laptop tidak bisa menyala.
 
-<p align="center">
-<a href="https://play.google.com/store/apps/details?id=eu.depau.etchdroid" rel="noopener"><img src="https://etchdroid.app/assets/img/get_on_googleplay.svg" alt="Google Play"></a> <a href="https://github.com/EtchDroid/EtchDroid/releases" rel="noopener"><img src="https://etchdroid.app/assets/img/get_on_github.svg" alt="GitHub"> <a href="https://f-droid.org/packages/eu.depau.etchdroid/" rel="noopener"><img height="53" width="178" src="https://etchdroid.app/assets/img/get_on_fdroid.svg" alt="F-Droid"></a></a>
-</p>
+> drFlash adalah **fork yang dimodifikasi** dari [EtchDroid](https://github.com/EtchDroid/EtchDroid).
+> Ini bukan rilis resmi EtchDroid dan tidak didukung oleh pembuat aslinya.
+> Masalah pada drFlash laporkan di repo ini, bukan ke proyek EtchDroid.
 
-EtchDroid is an open-source application that helps you write images to USB drives.
+## Perangkat yang didukung
 
-Use it to make a bootable operating system USB drive when your laptop is dead.
+- ✅ USB flash drive
+- ✅ Adaptor USB SD card
+- ✅ Raspberry Pi Pico dan board RP2040/RP2350 lain dalam mode BOOTSEL
+- ❌ Hard disk / SSD USB
+- ❌ Dock dan hub USB
+- ❌ Slot SD card internal
+- ❌ Drive optik atau floppy
+- ❌ Perangkat khusus Thunderbolt
 
-### Supported devices
+## Image yang didukung
 
-- ✅ USB flash drives
-- ✅ USB SD card adapters
-- ✅ Raspberry Pi Pico and other RP2040/RP2350 boards, in BOOTSEL mode
-- ❌ USB hard drives / SSDs
-- ❌ USB docks and hubs
-- ❌ Internal SD card slot
-- ❌ Optical or floppy disk drives
-- ❌ Thunderbolt-only devices
+- ✅ Image GNU/Linux modern (Arch, Ubuntu, Debian, Fedora, Linux Mint, dll.), FreeBSD, BlissOS
+- ✅ Image SD card Raspberry Pi (ekstrak dulu dari zip)
+- ✅ Firmware UF2 untuk RP2040/RP2350
+- ❌ ISO Windows resmi dari Microsoft
+- ⚠️ Image Windows buatan komunitas untuk EtchDroid (hati-hati, bisa mengandung virus)
+- ❌ Image DMG Apple
+- ❌ Image GNU/Linux lama (sebelum 2010)
 
-### Supported disk image types
+## Perubahan dari EtchDroid
 
-- ✅ Modern GNU/Linux operating system images, including Arch Linux, Ubuntu, Debian, Fedora, pop!_OS,
-  Linux Mint, FreeBSD, BlissOS and many more
-- ✅ Raspberry PI SD card images (but you must unzip them first!)
-- ✅ UF2 firmware for RP2040/RP2350 boards, such as MicroPython
-- ❌ Official Microsoft Windows ISOs from microsoft.com
-- ⚠️ Community-built Windows images, made for EtchDroid (be careful: they may contain viruses!)
-- ❌ Apple DMG disk images
-- ❌ Older GNU/Linux OS images < 2010 such as Damn Small Linux
+Dimodifikasi oleh [DragneelXD845](https://github.com/DragneelXD845) sejak Desember 2026:
 
-## Support the project
+- Nama aplikasi, ikon, dan nama paket (`com.dragneel.drflash`)
+- Rilis memakai varian `foss`, tanpa telemetri Sentry, Firebase, atau Google Play
 
-If you want to say thanks, you can send a donation.
+## Build
 
-- Patreon: https://www.patreon.com/depau
-- GitHub Sponsors: https://github.com/sponsors/depau
-- One-time options on the website: https://etchdroid.app/donate/
+```bash
+./gradlew assembleFossDebug
+./gradlew testFossDebugUnitTest
+```
 
-## Help out translating EtchDroid
+Aturan pengembangan fork ada di [FORK.md](FORK.md).
 
-[![Translation status](https://hosted.weblate.org/widgets/etchdroid/-/app/open-graph.png)](https://hosted.weblate.org/engage/etchdroid/?utm_source=widget)
+## Kredit
 
-## Telemetry
+- [EtchDroid](https://github.com/EtchDroid/EtchDroid) dibuat oleh
+  [Davide Depau](https://github.com/depau) bersama para kontributor dan penerjemahnya.
+- Jika ingin mendukung pembuat aslinya: <https://etchdroid.app/donate/>
 
-> [!NOTE]
-> F-Droid builds do not include telemetry. Google Play and GitHub builds do.
+## Lisensi
 
-EtchDroid Google Play and GitHub builds collect minimal telemetry to investigate app issues.
-
-While we don't collect any personally-identifying information, we believe in transparency and want
-you to know that opened image file names and USB device IDs are collected anonymously to help
-diagnose issues with specific hardware. Unless your image file names or device IDs are highly
-sensitive, it's safe to share this data.
-
-If you don't want to share this data, you can disable telemetry in the app menu, or download the
-F-Droid version of EtchDroid.
-
-Be a part of our open-source community—keep telemetry enabled and help improve EtchDroid for
-everyone!
-
-See the [privacy policy](https://etchdroid.app/privacy/) for more information.
-
-## Screenshots
-
-<p align="center">
-<!-- Exact dimensions are specified to avoid the images jumping as they load -->
-<!-- The "force inline" comment ensures the images stay inline, the fact that it's needed might be a GFM bug -->
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/0.png" width="100" height="216"> <!-- Force inline -->
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="100" height="216"> <!-- Force inline -->
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="100" height="216"> <!-- Force inline -->
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="100" height="216"> <!-- Force inline -->
-<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="100" height="216"> <!-- Force inline -->
-</p>
+[GNU GPL v3](LICENSE). Hak cipta kode asli tetap milik Davide Depau dan kontributor EtchDroid;
+hak cipta perubahan fork milik DragneelXD845. Source code tersedia di repo ini.
