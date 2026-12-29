@@ -2,9 +2,9 @@ name: drFlash
 
 on:
   push:
-    branches: [ main ]
+    branches: [ drFlash ]
   pull_request:
-    branches: [ main ]
+    branches: [ drFlash ]
   workflow_dispatch:
 
 permissions:
