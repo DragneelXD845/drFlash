@@ -39,17 +39,23 @@ Rilis memakai varian `foss` (tanpa Sentry, Firebase, dan Google Play).
 
 Lakukan minimal setiap ada rilis baru.
 
+Branch `main` adalah cermin repo asli: jangan commit atau merge PR ke sana.
+Semua perubahan fork ada di `drFlash` (branch default).
+
 ```bash
 # sekali saja
 git remote add upstream https://github.com/EtchDroid/EtchDroid.git
 git config rerere.enabled true
 
-# setiap sinkron
-git switch main && git pull
+# perbarui main (atau tombol Sync fork di GitHub)
 git fetch upstream
+git switch main && git merge --ff-only upstream/main && git push origin main
+
+# bawa update ke drFlash
+git switch drFlash && git pull
 git switch -c sync-upstream
-git merge upstream/main
-git push -u origin sync-upstream   # lalu buat PR ke main fork ini
+git merge main
+git push -u origin sync-upstream   # lalu buat PR ke drFlash
 ```
 
 Jangan pakai tombol **Discard commits** di GitHub, karena perubahan fork akan hilang.
@@ -79,4 +85,5 @@ git diff --name-only --diff-filter=MDR upstream/main...HEAD
 
 | File | Alasan |
 | --- | --- |
+| `.github/workflows/build-test-debug.yml` | Pemicu diarahkan ke branch `drFlash`. |
 | `app/build.gradle.kts` | Identitas drFlash di blok `foss`, dan tanda tangan dari environment (blok di akhir file). |

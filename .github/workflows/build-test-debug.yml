@@ -2,9 +2,9 @@ name: Build and test
 
 on:
   push:
-    branches: [ main ]
+    branches: [ drFlash ]
   pull_request:
-    branches: [ main ]
+    branches: [ drFlash ]
   workflow_dispatch:
 
 env:
