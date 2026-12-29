@@ -30,6 +30,7 @@ import eu.depau.etchdroid.ui.JobState
 import eu.depau.etchdroid.ui.ProgressActivityState
 import eu.depau.etchdroid.ui.ProgressActivityViewModel
 import eu.depau.etchdroid.utils.broadcastReceiver
+import eu.depau.etchdroid.utils.isUf2Bootloader
 import eu.depau.etchdroid.utils.ktexts.broadcastLocally
 import eu.depau.etchdroid.utils.ktexts.isAccessible
 import eu.depau.etchdroid.utils.ktexts.registerExportedReceiver
@@ -204,9 +205,14 @@ class DrFlashActivity : ActivityBase() {
         mViewModel.permission = usbManager.hasPermission(selected.usbDevice)
         if (mViewModel.permission) {
             probeDriveSize()
-            if (mViewModel.overlay == Overlay.PERMISSION) mViewModel.overlay = Overlay.CONFIRM
+            if (mViewModel.overlay == Overlay.PERMISSION) {
+                // Firmware for a board that asks for it needs no second confirmation
+                mViewModel.overlay =
+                    if (mViewModel.image?.uf2 == true && selected.isUf2Bootloader) Overlay.NONE
+                    else Overlay.CONFIRM
+            }
         } else {
-            mViewModel.addLog("[WARN] USB permission denied", Level.WARN)
+            toast("USB permission denied")
         }
     }
 
@@ -253,8 +259,6 @@ class DrFlashActivity : ActivityBase() {
         val jobId = previous?.jobId ?: Random.nextInt(0, Int.MAX_VALUE)
 
         mViewModel.clearLog()
-        mViewModel.addLog("image: ${image.name}")
-        mViewModel.addLog("target: ${device.name} (${device.vidpid})")
         mViewModel.verifySkipped = false
         mViewModel.jobStarted = true
         mViewModel.overlay = Overlay.NONE

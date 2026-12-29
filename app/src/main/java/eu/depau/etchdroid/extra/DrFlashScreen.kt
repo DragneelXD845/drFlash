@@ -2,7 +2,6 @@ package eu.depau.etchdroid.extra
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,9 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,15 +33,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -54,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.depau.etchdroid.BuildConfig
 import eu.depau.etchdroid.R
-import eu.depau.etchdroid.massstorage.UsbMassStorageDeviceDescriptor
 import eu.depau.etchdroid.ui.AutoJobRestarter
 import eu.depau.etchdroid.ui.JobState
 import eu.depau.etchdroid.ui.ProgressActivityState
@@ -70,13 +71,21 @@ import eu.depau.etchdroid.ui.theme.TermRed
 import eu.depau.etchdroid.ui.theme.TermText
 import eu.depau.etchdroid.utils.exception.VerificationFailedException
 import eu.depau.etchdroid.utils.isUf2Bootloader
-import eu.depau.etchdroid.utils.ktexts.toHRSize
 import kotlinx.coroutines.delay
+import java.util.Locale
+
+// Layout and texts follow the approved mockup (screens A to L).
 
 private const val SERVICE_SILENCE_TIMEOUT = 11 * 1000L
-private const val VISIBLE_LOG_LINES = 10
+private const val VISIBLE_LOG_LINES = 12
+private const val BANNER = " ┌──────────────┬───┐\n │  drFlash     │▪ ▪├\n └──────────────┴───┘"
 
 private val Corner = RoundedCornerShape(4.dp)
+private val Ink = Color(0xFF07100A)
+private val Mono = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_bold, FontWeight.Bold),
+)
 
 class DrFlashActions(
     val pickImage: () -> Unit,
@@ -91,6 +100,16 @@ class DrFlashActions(
 )
 
 private enum class Mode { IDLE, READY, SELECT, CONFIRM, PERM, WARN, WRITE, VERIFY, DONE, LOST, FAILED, MAN, FETCH }
+
+private class Out(val text: String, val color: Color = TermText)
+
+private class Action(
+    val label: String,
+    val color: Color = TermMuted,
+    val solid: Boolean = false,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
 
 private fun modeOf(vm: DrFlashViewModel, job: ProgressActivityState): Mode {
     if (vm.jobStarted) return when (job.jobState) {
@@ -113,9 +132,13 @@ private fun modeOf(vm: DrFlashViewModel, job: ProgressActivityState): Mode {
     }
 }
 
+/** UF2 firmware aimed at a board that takes it. */
+private fun isFlash(vm: DrFlashViewModel) =
+    vm.image?.uf2 == true && vm.selected?.isUf2Bootloader == true
+
 @Composable
 private fun TerminalTheme(content: @Composable () -> Unit) {
-    val mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp)
+    val mono = TextStyle(fontFamily = Mono, fontSize = 13.sp, lineHeight = 20.sp)
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = TermGreen, background = TermBackground, surface = TermBackground,
@@ -143,6 +166,8 @@ fun DrFlashScreen(
     BackHandler(!viewModel.jobStarted && viewModel.overlay != Overlay.NONE) {
         viewModel.overlay = Overlay.NONE
     }
+    // A failed verification offers retry and save log; back is the way out
+    BackHandler(mode == Mode.DONE || mode == Mode.FAILED) { actions.writeAnother() }
 
     if ((mode == Mode.WRITE || mode == Mode.VERIFY) && job.isForeground) {
         LaunchedEffect(job.lastNotificationTime) {
@@ -154,8 +179,7 @@ fun DrFlashScreen(
         }
     }
 
-    val exception = job.exception
-    if (mode == Mode.LOST && exception != null) {
+    if (mode == Mode.LOST && job.exception != null) {
         AutoJobRestarter(
             job.sourceUri!!, job.jobId, job.isVerifying, job.destDevice!!, job.processedBytes
         )
@@ -169,28 +193,33 @@ fun DrFlashScreen(
                 .safeDrawingPadding()
         ) {
             Header(enabled = !viewModel.jobStarted) { viewModel.overlay = it }
-            when (mode) {
-                Mode.MAN -> ManPage { viewModel.overlay = Overlay.NONE }
-                Mode.FETCH -> FetchPage(actions.openUrl) { viewModel.overlay = Overlay.NONE }
-                else -> {
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Banner()
-                        ImageBox(viewModel, actions.pickImage)
+            BoxWithConstraints(Modifier.weight(1f)) {
+                // Short screens and large fonts can't hold everything: scroll the whole page
+                val short = maxHeight < 660.dp || LocalDensity.current.fontScale > 1.1f
+                val page = mode == Mode.MAN || mode == Mode.FETCH
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Banner()
+                    if (!page) {
+                        ImageBox(viewModel, mode, actions.pickImage)
                         TargetBox(viewModel, job, mode)
                         ProgressBlock(viewModel, job, mode)
-                        Separator()
-                        Output(viewModel, job, mode, actions)
                     }
-                    Buttons(viewModel, job, mode, actions)
-                    StatusBar(mode, viewModel.devices.size)
+                    val lines = output(viewModel, job, mode)
+                    if (short) {
+                        Output(lines, Modifier)
+                    } else {
+                        Output(lines, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    }
+                    Buttons(buttons(viewModel, job, mode, actions))
                 }
             }
+            StatusBar(if (mode == Mode.READY && isFlash(viewModel)) "READY" else mode.name, viewModel.devices.size)
         }
     }
 }
@@ -198,8 +227,8 @@ fun DrFlashScreen(
 @Composable
 private fun Header(enabled: Boolean, open: (Overlay) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -207,8 +236,9 @@ private fun Header(enabled: Boolean, open: (Overlay) -> Unit) {
                 withStyle(SpanStyle(color = TermGreen, fontWeight = FontWeight.Bold)) {
                     append("user@drflash")
                 }
-                withStyle(SpanStyle(color = TermMuted)) { append(":~$") }
+                append(":~$")
             },
+            color = TermMuted,
             fontSize = 12.sp,
             modifier = Modifier.weight(1f),
         )
@@ -222,174 +252,238 @@ private fun Header(enabled: Boolean, open: (Overlay) -> Unit) {
 private fun SmallButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
+            .widthIn(min = 44.dp)
             .heightIn(min = 32.dp)
             .border(1.dp, TermLine, Corner)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = 12.sp, color = if (enabled) TermText else TermMuted) }
+    ) { Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TermMuted) }
 }
 
-/** A drawn USB stick, so it lines up whatever monospace font the phone has. */
 @Composable
 private fun Banner() {
-    val glow = Shadow(TermGreen, Offset.Zero, 12f)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.border(1.dp, TermGreen).padding(horizontal = 28.dp, vertical = 6.dp)) {
-                Text(
-                    "drFlash",
-                    style = TextStyle(
-                        fontFamily = FontFamily.Monospace, fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold, color = TermGreen, shadow = glow,
-                    ),
-                )
-            }
-            Row(
-                Modifier.fillMaxHeight().padding(vertical = 7.dp).border(1.dp, TermGreen)
-                    .padding(horizontal = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(2) { Box(Modifier.size(5.dp).background(TermGreen)) }
-            }
-        }
-        Text("// write images to USB · no root · GPLv3", fontSize = 11.sp, color = TermMuted)
+    Column {
+        Text(
+            BANNER,
+            style = TextStyle(
+                fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                lineHeight = 17.5.sp, color = TermGreen,
+                shadow = Shadow(TermGreen.copy(alpha = 0.6f), Offset.Zero, 16f),
+            ),
+            softWrap = false,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = "drFlash" },
+        )
+        Text(
+            "// write images to USB · no root · GPLv3",
+            fontSize = 11.sp,
+            color = TermMuted,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
+/** A box with its title sitting on the top border. */
 @Composable
-private fun TitledBox(title: String, onClick: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+private fun TitledBox(
+    title: String,
+    accent: Color,
+    onClick: (() -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(Modifier.fillMaxWidth()) {
         Column(
             Modifier
-                .padding(top = 9.dp)
+                .padding(top = 8.dp)
                 .fillMaxWidth()
-                .border(BorderStroke(1.dp, TermLine), Corner)
                 .background(TermPanel, Corner)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(12.dp),
+                .border(1.dp, accent, Corner)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             content = content,
         )
         Text(
             "┤ $title ├",
-            fontSize = 12.sp,
-            color = TermMuted,
-            modifier = Modifier.offset(x = 10.dp).background(TermBackground).padding(horizontal = 2.dp),
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            color = accent,
+            modifier = Modifier.offset(x = 10.dp).background(TermBackground).padding(horizontal = 6.dp),
         )
     }
 }
 
 @Composable
-private fun ImageBox(vm: DrFlashViewModel, pick: () -> Unit) {
-    TitledBox("1 · image", onClick = if (vm.jobStarted) null else pick) {
-        val image = vm.image
+private fun Field(key: String, value: String, info: String) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = TermMuted)) { append("$key= ") }
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(value) }
+            }
+        )
+        Text(info, color = TermMuted)
+    }
+}
+
+@Composable
+private fun ImageBox(vm: DrFlashViewModel, mode: Mode, pick: () -> Unit) {
+    val image = vm.image
+    val accent = when {
+        image == null -> TermMuted
+        mode == Mode.WARN -> TermAmber
+        else -> TermGreen
+    }
+    TitledBox("1 · image", accent, onClick = if (vm.jobStarted) null else pick) {
         if (image == null) {
-            Text("if= <tap to pick an image>", color = TermMuted)
+            Field("if", "[ select image ]", "no file")
             return@TitledBox
         }
-        Text("if= ${image.name}", fontWeight = FontWeight.Bold)
-        Text(
-            listOfNotNull(image.size?.toHRSize() ?: "unknown size", image.description).joinToString(" · "),
-            fontSize = 12.sp, color = TermMuted,
+        val kind = when {
+            image.uf2 -> "UF2 firmware"
+            isWindowsName(image.name) -> "Windows installer"
+            else -> image.description
+        }
+        Field(
+            "if", image.name,
+            listOfNotNull(image.size?.let(::shortSize) ?: "unknown size", kind).joinToString(" · "),
         )
-        Separator()
+        DashedLine()
         Text(
-            "sha256 " + (vm.sha256 ?: "computing... ${vm.sha256Percent}%"),
-            fontSize = 11.sp, lineHeight = 16.sp, color = TermMuted,
+            buildAnnotatedString {
+                append("sha256 ")
+                withStyle(SpanStyle(color = TermText)) {
+                    append(vm.sha256 ?: "computing... ${vm.sha256Percent}%")
+                }
+            },
+            fontSize = 11.sp,
+            lineHeight = 17.sp,
+            color = TermMuted,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 }
 
 @Composable
 private fun TargetBox(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode) {
+    val device = if (vm.jobStarted) job.destDevice else vm.selected
+    val accent = when {
+        device == null -> TermMuted
+        mode == Mode.PERM || mode == Mode.LOST -> TermAmber
+        else -> TermRed
+    }
     val canChoose = !vm.jobStarted && vm.devices.isNotEmpty()
-    TitledBox("2 · target", onClick = if (canChoose) ({ vm.overlay = Overlay.SELECT }) else null) {
-        val device: UsbMassStorageDeviceDescriptor? = if (vm.jobStarted) job.destDevice else vm.selected
-        if (mode == Mode.SELECT) {
-            Text("$ lsblk", color = TermMuted)
-            vm.devices.forEach {
-                TermButton("${it.name}  ${it.vidpid}", TermText, Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                    vm.select(it)
+    TitledBox("2 · target", accent, onClick = if (canChoose) ({ vm.overlay = Overlay.SELECT }) else null) {
+        if (device == null) {
+            val count = vm.devices.size
+            Field(
+                "of", "[ select drive ]",
+                when (count) {
+                    0 -> "plug in a USB drive"
+                    1 -> "1 drive detected"
+                    else -> "$count drives detected"
                 }
-            }
-            TermButton("cancel", TermMuted, Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                vm.overlay = Overlay.NONE
-            }
-        } else if (device == null) {
-            Text(
-                if (vm.devices.isEmpty()) "of= <plug in a USB drive>" else "of= <tap to pick a drive>",
-                color = TermMuted,
             )
-        } else {
-            Text("of= ${device.name}", fontWeight = FontWeight.Bold)
-            Text(
-                listOfNotNull(
-                    if (vm.probing) "reading size..." else vm.driveSize?.toHRSize(),
-                    device.vidpid,
-                ).joinToString(" · "),
-                fontSize = 12.sp, color = TermMuted,
-            )
+            return@TitledBox
         }
-    }
-}
-
-@Composable
-private fun ProgressBlock(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode) {
-    val failedVerify = mode == Mode.FAILED && job.isVerifying
-    val (write, verify, done) = when (mode) {
-        Mode.WRITE -> Triple("..", "  ", "  ")
-        Mode.VERIFY -> Triple("OK", "..", "  ")
-        Mode.DONE -> Triple("OK", if (vm.verifySkipped) "--" else "OK", "OK")
-        Mode.LOST -> if (job.isVerifying) Triple("OK", "!!", "  ") else Triple("!!", "  ", "  ")
-        Mode.FAILED -> if (failedVerify) Triple("OK", "XX", "  ") else Triple("XX", "  ", "  ")
-        else -> Triple("  ", "  ", "  ")
-    }
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        Text("[$write] write  [$verify] verify  [$done] done", fontSize = 12.sp)
-        val color = when (mode) {
-            Mode.LOST -> TermAmber
-            Mode.FAILED -> TermRed
-            else -> TermGreen
-        }
-        val percent = when {
-            !vm.jobStarted -> 0
-            mode == Mode.DONE -> 100
-            else -> job.percent.coerceIn(0, 100)
-        }
-        ProgressBar(percent, color)
-        Text(
+        val board = device.isUf2Bootloader
+        Field(
+            "of",
+            if (board) "RPI-RP2" else vm.node(device),
             when {
-                !vm.jobStarted -> vm.image?.size?.let { "0 B / ${it.toHRSize()} · waiting to start" }
-                    ?: "-- / -- · no job"
-                mode == Mode.DONE -> job.totalBytes.toHRSize() +
-                    if (vm.verifySkipped || vm.image?.uf2 == true) " written" else " written and verified"
-                job.percent < 0 -> "getting ready..."
-                else -> {
-                    val left = if (job.speed > 0f)
-                        ((job.totalBytes - job.processedBytes) / job.speed).toLong().coerceAtLeast(0)
-                    else null
-                    "${job.processedBytes.toHRSize()} / ${job.totalBytes.toHRSize()}" +
-                        " · ${job.speed.toHRSize()}/s" +
-                        (left?.let { " · ~%02d:%02d".format(it / 60, it % 60) } ?: "")
-                }
+                mode == Mode.LOST -> "disconnected"
+                board -> (if (device.vidpid == "2e8a:000f") "RP2350" else "RP2040") + " · " + device.vidpid
+                else -> listOfNotNull(
+                    if (vm.probing) "reading size..." else vm.driveSize?.let(::shortSize),
+                    device.name,
+                ).joinToString(" ") + " · " + device.vidpid
             },
-            fontSize = 12.sp,
-            color = TermMuted,
         )
     }
 }
 
 @Composable
+private fun ProgressBlock(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode) {
+    val blank = "  "
+    val (write, verify, done) = when (mode) {
+        Mode.WRITE -> Triple("..", blank, blank)
+        Mode.VERIFY -> Triple("OK", "..", blank)
+        Mode.DONE -> Triple("OK", if (vm.verifySkipped || vm.image?.uf2 == true) "--" else "OK", "OK")
+        Mode.LOST -> if (job.isVerifying) Triple("OK", "!!", blank) else Triple("!!", blank, blank)
+        Mode.FAILED -> if (job.isVerifying) Triple("OK", "XX", blank) else Triple("XX", blank, blank)
+        else -> Triple(blank, blank, blank)
+    }
+    val color = when (mode) {
+        Mode.LOST -> TermAmber
+        Mode.FAILED -> TermRed
+        else -> TermGreen
+    }
+    val percent = when {
+        !vm.jobStarted -> 0
+        mode == Mode.DONE -> 100
+        job.totalBytes > 0 -> (job.processedBytes * 100 / job.totalBytes).toInt().coerceIn(0, 100)
+        else -> 0
+    }
+    val total = vm.image?.size?.let(::shortSize) ?: "--"
+    val position = "${shortSize(job.processedBytes).takeIf { job.processedBytes > 0 } ?: "0M"} / " +
+        shortSize(job.totalBytes)
+    val info = when (mode) {
+        Mode.DONE -> shortSize(job.totalBytes) +
+            if (vm.verifySkipped || vm.image?.uf2 == true) " written" else " written and verified"
+
+        Mode.LOST -> "$position · paused"
+        Mode.FAILED -> "$position · stopped"
+        Mode.WRITE, Mode.VERIFY -> if (job.totalBytes <= 0) "getting ready..." else {
+            val left = if (job.speed > 0f)
+                ((job.totalBytes - job.processedBytes) / job.speed).toLong().coerceAtLeast(0)
+            else null
+            position + " · " + String.format(Locale.US, "%.1f MB/s", job.speed / 1e6f) +
+                (left?.let { " · ~%02d:%02d".format(it / 60, it % 60) } ?: "")
+        }
+
+        Mode.PERM -> "0M / $total · need permission"
+        Mode.WARN -> "-- / -- · not ready"
+        else -> if (vm.image != null && vm.selected != null) "0M / $total · waiting to start"
+        else "-- / -- · no job"
+    }
+
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Text(
+            buildAnnotatedString {
+                fun stage(mark: String, name: String) {
+                    append("[")
+                    withStyle(
+                        SpanStyle(
+                            color = when (mark) {
+                                "OK" -> TermGreen
+                                "XX" -> TermRed
+                                else -> TermAmber
+                            }
+                        )
+                    ) { append(mark) }
+                    append("] $name")
+                }
+                stage(write, "write  ")
+                stage(verify, "verify  ")
+                stage(done, "done")
+            },
+            fontSize = 12.sp,
+            color = TermMuted,
+            softWrap = false,
+        )
+        ProgressBar(percent, color)
+        Text(info, fontSize = 11.sp, color = TermMuted)
+    }
+}
+
+@Composable
 private fun ProgressBar(percent: Int, color: Color) {
-    val style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp)
+    val style = TextStyle(fontFamily = Mono, fontSize = 16.sp, lineHeight = 24.sp)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val charWidth = remember(density) { measurer.measure("#".repeat(20), style).size.width / 20f }
         // 7 characters go to the brackets and " 100%"
         val cells = ((constraints.maxWidth / charWidth).toInt() - 7).coerceAtLeast(10)
-        val filled = percent * cells / 100
+        val filled = Math.round(percent * cells / 100f)
         Text(
             buildAnnotatedString {
                 append("[")
@@ -407,118 +501,256 @@ private fun ProgressBar(percent: Int, color: Color) {
 }
 
 @Composable
-private fun Separator() {
-    Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(TermLine))
+private fun DashedLine() {
+    Box(
+        Modifier.fillMaxWidth().height(1.dp).drawBehind {
+            drawLine(
+                TermLine, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = size.height * 2,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+            )
+        }
+    )
 }
 
+/** The text below the boxes: what is going on, or a page. */
 @Composable
-private fun Line(text: String, color: Color = TermText) {
-    Text(text, fontSize = 12.sp, lineHeight = 18.sp, color = color)
-}
-
-/** Messages about the current state, then the job's log. */
-@Composable
-private fun Output(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode, actions: DrFlashActions) {
+private fun output(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode): List<Out> {
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth()) {
-        if (mode != Mode.CONFIRM && mode != Mode.WARN) {
-            vm.log.takeLast(VISIBLE_LOG_LINES).forEach {
-                Line(
-                    "[%7.3f] %s".format(it.seconds, it.text),
-                    when (it.level) {
-                        Level.INFO -> TermMuted
-                        Level.OK -> TermGreen
-                        Level.WARN -> TermAmber
-                        Level.ERROR -> TermRed
-                    },
+    val name = vm.image?.name.orEmpty()
+    val node = vm.node(vm.selected)
+    val dd = Out("$ dd if=$name of=$node", TermMuted)
+    val log = vm.log.takeLast(VISIBLE_LOG_LINES).map {
+        Out(
+            String.format(Locale.US, "[%7.3f] %s", it.seconds, it.text),
+            when (it.level) {
+                Level.INFO -> TermText
+                Level.OK -> TermGreen
+                Level.WARN -> TermAmber
+                Level.ERROR -> TermRed
+            },
+        )
+    }
+    return when (mode) {
+        Mode.IDLE -> listOf(
+            Out("drFlash: write images to USB. no root.", TermMuted),
+            Out(
+                if (vm.image == null) "[ .... ] pick an image file" else "[ .... ] pick a target drive",
+                TermAmber
+            ),
+        )
+
+        Mode.READY -> if (isFlash(vm)) listOf(
+            Out("$ cp $name /media/RPI-RP2", TermMuted),
+            Out("[ OK ] board is in BOOTSEL mode", TermGreen),
+            Out("[WARN] current firmware will be replaced", TermAmber),
+        ) else listOfNotNull(
+            dd,
+            Out("[ OK ] ready to write", TermGreen),
+            if (vm.image?.uf2 == true) Out("[WARN] this drive is not a known UF2 bootloader", TermAmber)
+            else null,
+            Out("[WARN] all data on $node will be erased", TermRed),
+        )
+
+        Mode.SELECT -> listOf(Out("$ lsblk", TermMuted), Out("tap a drive to use as target", TermMuted))
+        Mode.CONFIRM -> listOf(
+            dd,
+            Out("[WARN] all data on $node will be permanently erased", TermRed),
+            Out("Continue? [y/N] _", TermAmber),
+        )
+
+        Mode.PERM -> listOf(
+            dd,
+            Out("[ !! ] no access to $node yet", TermAmber),
+            Out("Android will ask you to allow this drive."),
+        )
+
+        Mode.WARN -> {
+            val extension = compressedExtension(name)
+            if (extension != null) listOf(
+                Out("[WARN] compressed image (.$extension)", TermAmber),
+                Out("Unzip it first, then pick the .img file."),
+                Out("Writing the .$extension as it is will not boot.", TermMuted),
+            ) else listOf(
+                Out("[WARN] this looks like a Windows ISO", TermAmber),
+                Out("It will NOT boot if written this way."),
+                Out("Use Rufus or Ventoy on a PC instead.", TermMuted),
+            )
+        }
+
+        Mode.WRITE, Mode.VERIFY -> buildList {
+            addAll(log)
+            if (mode == Mode.WRITE) add(
+                Out(
+                    "[  ....  ] " + if (job.percent < 0) "getting ready" else "writing, ${job.percent}%",
+                    TermMuted
                 )
+            )
+            if (askForNotifications(job)) {
+                add(Out(" "))
+                add(Out("[ ?? ] notify you when it is done?", TermAmber))
             }
         }
-        val image = vm.image
-        val bootloader = vm.selected?.isUf2Bootloader == true
-        when (mode) {
-            Mode.IDLE -> Line("> pick an image and plug in a USB drive", TermGreen)
-            Mode.READY -> Line("> ready", TermGreen)
-            Mode.PERM -> Line("[WARN] Android needs your permission to use this drive", TermAmber)
-            Mode.CONFIRM -> {
-                if (image?.uf2 == true && bootloader) {
-                    Line("UF2 firmware for this board. It will be flashed and restart.", TermGreen)
-                } else {
-                    if (image?.uf2 == true) {
-                        Line("[WARN] this drive is not a known UF2 bootloader", TermAmber)
-                    }
-                    Line("[WARN] all data on ${vm.selected?.name} will be permanently erased", TermRed)
-                    Line("Continue? [y/N] _")
-                }
-            }
 
-            Mode.WARN -> if (image != null) {
-                val extension = compressedExtension(image.name)
-                if (extension != null) {
-                    Line("[WARN] compressed image (.$extension)", TermAmber)
-                    Line("Unzip it first, then pick the unzipped file.")
-                } else {
-                    Line("[WARN] this looks like a Windows ISO", TermAmber)
-                    Line("A regular Windows ISO won't work unless it was prepared for use with dd.")
-                }
-            }
+        Mode.DONE -> log
+        Mode.LOST -> log + Out(" ") + Out("Replug the same drive to resume.")
+        Mode.FAILED -> log + Out(" ") + Out(
+            if (job.exception is VerificationFailedException) "Drive may be faulty. Retry or use another."
+            else job.exception?.getUiMessage(context).orEmpty()
+        )
 
-            Mode.WRITE, Mode.VERIFY -> Line("[WARN] " + stringResource(R.string.please_avoid_using_your_device), TermAmber)
-            Mode.LOST -> {
-                job.exception?.let { Line(it.getUiMessage(context), TermAmber) }
-                Line("Replug the same drive to resume.", TermAmber)
-            }
+        Mode.MAN -> listOf(
+            Out("$ man drflash", TermMuted),
+            Out("# devices", TermMuted),
+            Out("[ OK ] USB flash drives", TermGreen),
+            Out("[ OK ] memory cards via USB adapter", TermGreen),
+            Out("[ OK ] RP2040/RP2350 (BOOTSEL)", TermGreen),
+            Out("[ ?? ] USB HDD / SSD, docks, hubs", TermAmber),
+            Out("[ NO ] internal SD slot, optical", TermRed),
+            Out("# images", TermMuted),
+            Out("[ OK ] Linux/BSD ISOs, Pi images, UF2", TermGreen),
+            Out("[ NO ] Windows ISOs, Apple DMG", TermRed),
+        )
 
-            Mode.FAILED -> job.exception?.let {
-                Line(it.getUiMessage(context), TermRed)
-            }
+        Mode.FETCH -> listOf(
+            Out("$ drfetch", TermMuted),
+            Out("user@drflash", TermGreen),
+            Out("------------", TermMuted),
+            Out("App:     drFlash v${BuildConfig.VERSION_NAME}"),
+            Out("Package: ${BuildConfig.APPLICATION_ID}"),
+            Out("Host:    ${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"),
+            Out("OS:      Android ${Build.VERSION.RELEASE}"),
+            Out(" "),
+            Out("# credits", TermMuted),
+            Out("Fork of EtchDroid."),
+            Out("(C) Davide Depau and contributors"),
+            Out("Modified by DragneelXD845, 2026"),
+            Out(" "),
+            Out("# license", TermMuted),
+            Out("GNU GPL v3. Free software: you may"),
+            Out("share and change it under its terms."),
+            Out("ABSOLUTELY NO WARRANTY.", TermAmber),
+        )
+    }
+}
 
-            else -> {}
-        }
-        if ((mode == Mode.WRITE || mode == Mode.VERIFY) &&
-            job.showNotificationsBanner && !job.notificationsPermission
-        ) {
-            Separator()
-            Line(stringResource(R.string.would_you_like_to_be_notified))
-            ButtonRow {
-                TermButton("sure", TermGreen, Modifier.weight(1f), onClick = actions.enableNotifications)
-                TermButton("no thanks", TermMuted, Modifier.weight(1f), onClick = actions.dismissNotifications)
+private fun askForNotifications(job: ProgressActivityState) =
+    job.showNotificationsBanner && !job.notificationsPermission
+
+@Composable
+private fun Output(lines: List<Out>, modifier: Modifier) {
+    Column(Modifier.fillMaxWidth()) {
+        DashedLine()
+    }
+    Column(modifier.fillMaxWidth()) {
+        lines.forEach { Text(AnnotatedString(it.text), color = it.color, fontSize = 12.sp, lineHeight = 19.sp) }
+    }
+}
+
+private fun buttons(
+    vm: DrFlashViewModel,
+    job: ProgressActivityState,
+    mode: Mode,
+    actions: DrFlashActions,
+): List<Action> {
+    val close = { vm.overlay = Overlay.NONE }
+    val askPermissionOr: (() -> Unit) -> () -> Unit = { then ->
+        { if (vm.permission) then() else vm.overlay = Overlay.PERMISSION }
+    }
+    val notify = if (askForNotifications(job)) listOf(
+        Action("[ sure ]", TermGreen, solid = true, onClick = actions.enableNotifications),
+        Action("no thanks", onClick = actions.dismissNotifications),
+    ) else emptyList()
+    return when (mode) {
+        Mode.IDLE -> emptyList()
+        Mode.READY -> listOf(
+            if (isFlash(vm)) Action(
+                "[ flash firmware ]", TermGreen, solid = true, enabled = !vm.probing,
+                onClick = askPermissionOr(actions.startWrite),
+            ) else Action(
+                "[ write ]", TermGreen, solid = true,
+                onClick = askPermissionOr { vm.overlay = Overlay.CONFIRM },
+            )
+        )
+
+        Mode.SELECT -> vm.devices.map { device ->
+            Action(vm.node(device).removePrefix("/dev/") + "  " + device.name, TermGreen) {
+                vm.select(device)
+            }
+        } + Action("cancel", onClick = close)
+
+        Mode.CONFIRM -> listOf(
+            Action("y  write", TermRed, solid = true, enabled = !vm.probing, onClick = actions.startWrite),
+            Action("N  cancel", onClick = close),
+        )
+
+        Mode.PERM -> listOf(
+            Action("[ grant access ]", TermAmber, solid = true, onClick = actions.requestPermission)
+        )
+
+        Mode.WARN -> listOfNotNull(
+            Action("[ pick another image ]", TermGreen, solid = true, onClick = actions.pickImage),
+            if (vm.image?.let { compressedExtension(it.name) } == null)
+                Action("write anyway", TermRed) { vm.windowsBypass = true }
+            else null,
+        )
+
+        Mode.WRITE -> notify
+        Mode.VERIFY -> notify +
+            Action("skip verification", TermAmber, onClick = actions.skipVerification)
+
+        Mode.DONE -> listOf(
+            Action("[ write another ]", TermGreen, solid = true, onClick = actions.writeAnother),
+            Action("save log", onClick = actions.saveLog),
+        )
+
+        Mode.LOST -> emptyList()
+        Mode.FAILED -> listOf(
+            if (job.exception is VerificationFailedException)
+                Action("[ retry ]", TermGreen, solid = true, onClick = actions.startWrite)
+            else Action("start over", TermGreen, solid = true, onClick = actions.writeAnother),
+            Action("save log", onClick = actions.saveLog),
+        )
+
+        Mode.MAN -> listOf(Action("close", onClick = close))
+        Mode.FETCH -> listOfNotNull(
+            Action("view license") { actions.openUrl("https://www.gnu.org/licenses/gpl-3.0.html") },
+            Action("source code") { actions.openUrl("https://github.com/DragneelXD845/drFlash") },
+            Action("original project") { actions.openUrl("https://github.com/etchdroid/etchdroid") },
+            if (BuildConfig.PLAY_STORE) null
+            else Action("support original developer") { actions.openUrl("https://etchdroid.app/donate/") },
+            Action("close", onClick = close),
+        )
+    }
+}
+
+/** Two buttons per row; one alone takes the whole row. */
+@Composable
+private fun Buttons(buttons: List<Action>) {
+    if (buttons.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        buttons.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { TermButton(it, Modifier.weight(1f)) }
             }
         }
     }
 }
 
 @Composable
-private fun ButtonRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
-}
-
-@Composable
-private fun TermButton(
-    text: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-    filled: Boolean = false,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val tint = if (enabled) color else TermMuted
+private fun TermButton(action: Action, modifier: Modifier) {
+    val color = if (action.enabled) action.color else TermLine
     Box(
         modifier
-            .heightIn(min = 46.dp)
-            .background(if (filled) tint else TermBackground, Corner)
-            .border(1.dp, tint, Corner)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .heightIn(min = 44.dp)
+            .background(if (action.solid) color else TermBackground, Corner)
+            .border(1.dp, color, Corner)
+            .clickable(enabled = action.enabled, onClick = action.onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text,
-            color = if (filled) TermBackground else tint,
+            action.label,
+            color = if (action.solid) Ink else color,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
@@ -526,161 +758,13 @@ private fun TermButton(
 }
 
 @Composable
-private fun Buttons(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode, actions: DrFlashActions) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
-        val full = Modifier.fillMaxWidth()
-        when (mode) {
-            Mode.IDLE -> ButtonRow { TermButton("[ write ]", TermGreen, full, enabled = false) {} }
-            Mode.READY -> ButtonRow {
-                TermButton("[ write ]", TermGreen, full, filled = true) {
-                    vm.overlay = if (vm.permission) Overlay.CONFIRM else Overlay.PERMISSION
-                }
-            }
-
-            Mode.PERM -> ButtonRow {
-                TermButton("[ grant access ]", TermAmber, full, onClick = actions.requestPermission)
-            }
-
-            Mode.CONFIRM -> {
-                val flash = vm.image?.uf2 == true && vm.selected?.isUf2Bootloader == true
-                ButtonRow {
-                    TermButton(
-                        if (flash) "[ flash firmware ]" else if (vm.image?.uf2 == true) "y  write anyway" else "y  write",
-                        if (flash) TermGreen else TermRed,
-                        Modifier.weight(1f),
-                        enabled = !vm.probing,
-                        onClick = actions.startWrite,
-                    )
-                    TermButton("N  cancel", TermText, Modifier.weight(1f)) { vm.overlay = Overlay.NONE }
-                }
-            }
-
-            Mode.WARN -> {
-                ButtonRow { TermButton("[ pick another image ]", TermGreen, full, onClick = actions.pickImage) }
-                if (vm.image?.let { compressedExtension(it.name) } == null) {
-                    ButtonRow { TermButton("write anyway", TermRed, full) { vm.windowsBypass = true } }
-                }
-            }
-
-            Mode.VERIFY -> ButtonRow {
-                TermButton("skip verification", TermAmber, full, onClick = actions.skipVerification)
-            }
-
-            Mode.DONE -> ButtonRow {
-                TermButton("[ write another ]", TermGreen, Modifier.weight(1f), onClick = actions.writeAnother)
-                TermButton("save log", TermText, Modifier.weight(1f), onClick = actions.saveLog)
-            }
-
-            Mode.FAILED -> {
-                ButtonRow {
-                    if (job.exception is VerificationFailedException) {
-                        TermButton("[ retry ]", TermGreen, Modifier.weight(1f), onClick = actions.startWrite)
-                    }
-                    TermButton("save log", TermText, Modifier.weight(1f), onClick = actions.saveLog)
-                }
-                ButtonRow { TermButton("start over", TermMuted, full, onClick = actions.writeAnother) }
-            }
-
-            else -> {}
-        }
-    }
-}
-
-@Composable
-private fun StatusBar(mode: Mode, drives: Int) {
+private fun StatusBar(mode: String, drives: Int) {
     Row(
-        Modifier.fillMaxWidth().background(TermGreen).padding(horizontal = 10.dp, vertical = 3.dp),
+        Modifier.fillMaxWidth().background(TermGreen).padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        listOf("[drflash] 0:flash*", mode.name, "usb:$drives").forEach {
-            Text(it, fontSize = 11.sp, color = TermBackground, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.Page(command: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Line("$ $command", TermMuted)
-        content()
-    }
-    TermButton("close", TermText, Modifier.fillMaxWidth().padding(14.dp), onClick = close)
-}
-
-@Composable
-private fun ColumnScope.ManPage(close: () -> Unit) {
-    Page("man drflash", close) {
-        @Composable
-        fun entry(mark: String, color: Color, text: String) = Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(mark, color = color, fontWeight = FontWeight.Bold, fontSize = 12.sp, softWrap = false)
-            Line(text)
-        }
-
-        @Composable
-        fun ok(id: Int) = entry("[ OK ]", TermGreen, stringResource(id))
-
-        @Composable
-        fun maybe(id: Int) = entry("[ ?? ]", TermAmber, stringResource(id))
-
-        @Composable
-        fun no(id: Int) = entry("[ NO ]", TermRed, stringResource(id))
-
-        Line("# " + stringResource(R.string.devices), TermMuted)
-        ok(R.string.usb_flash_drives)
-        ok(R.string.memory_cards_using_a_usb_adapter)
-        ok(R.string.rp2_boards_in_bootsel_mode)
-        maybe(R.string.usb_hard_drives_ssds_some_might_work)
-        maybe(R.string.usb_docks_and_hubs_might_have_power_issues)
-        no(R.string.memory_cards_using_the_internal_slot)
-        no(R.string.optical_disk_drives)
-        no(R.string.floppy_disk_drives)
-        no(R.string.any_thunderbolt_only_device)
-        no(R.string.very_large_drives_2tb)
-
-        Line("# " + stringResource(R.string.disk_images), TermMuted)
-        ok(R.string.arch_linux_ubuntu_debian_fedora_pop_os_linux_mint_freebsd_etc)
-        ok(R.string.other_modern_gnu_linux_and_bsd_distributions_live_isos)
-        ok(R.string.raspberry_pi_sd_card_images_unzip_first)
-        ok(R.string.uf2_firmware_for_rp2_boards)
-        ok(R.string.any_other_image_that_works_with_balena_etcher_or_dd)
-        maybe(R.string.community_windows_images)
-        maybe(R.string.older_gnu_linux_distributions_isos_2010)
-        no(R.string.microsoft_windows_isos_any_version)
-        no(R.string.apple_dmg_disk_images)
-        entry("[ NO ]", TermRed, "Damn Small Linux")
-    }
-}
-
-@Composable
-private fun ColumnScope.FetchPage(openUrl: (String) -> Unit, close: () -> Unit) {
-    Page("drfetch", close) {
-        Text("user@drflash", color = TermGreen, fontWeight = FontWeight.Bold)
-        Line("App:     drFlash v${BuildConfig.VERSION_NAME}")
-        Line("Package: ${BuildConfig.APPLICATION_ID}")
-        Line("Host:    ${Build.MANUFACTURER} ${Build.MODEL}")
-        Line("OS:      Android ${Build.VERSION.RELEASE}")
-        Separator()
-        Line("# credits", TermMuted)
-        Line("Fork of EtchDroid.")
-        Line("(C) Davide Depau and contributors")
-        Line("Modified by DragneelXD845, 2026")
-        Line("# license", TermMuted)
-        Line("GNU GPL v3. Free software: you may share and change it under its terms.")
-        Line("ABSOLUTELY NO WARRANTY.")
-        val links = listOfNotNull(
-            "view license" to "https://www.gnu.org/licenses/gpl-3.0.html",
-            "source code" to "https://github.com/DragneelXD845/etchdroid",
-            "original project" to "https://github.com/etchdroid/etchdroid",
-            if (BuildConfig.PLAY_STORE) null
-            else "support original developer" to "https://etchdroid.app/donate/",
-        )
-        links.forEach { (label, url) ->
-            TermButton(label, TermGreen, Modifier.fillMaxWidth().padding(top = 6.dp)) { openUrl(url) }
+        listOf("[drflash] 0:flash*", mode, "usb:$drives").forEach {
+            Text(it, fontSize = 11.sp, color = Ink, fontWeight = FontWeight.Bold)
         }
     }
 }

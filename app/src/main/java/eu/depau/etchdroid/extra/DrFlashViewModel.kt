@@ -13,10 +13,10 @@ import eu.depau.etchdroid.massstorage.UsbMassStorageDeviceDescriptor
 import eu.depau.etchdroid.massstorage.setUpLibUSB
 import eu.depau.etchdroid.ui.JobState
 import eu.depau.etchdroid.ui.ProgressActivityState
+import eu.depau.etchdroid.utils.exception.VerificationFailedException
 import eu.depau.etchdroid.utils.isUf2
 import eu.depau.etchdroid.utils.ktexts.getFileName
 import eu.depau.etchdroid.utils.ktexts.getFileSize
-import eu.depau.etchdroid.utils.ktexts.toHRSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -67,7 +67,6 @@ class DrFlashViewModel : ViewModel() {
 
     val log = mutableStateListOf<LogLine>()
     private var logStart = System.currentTimeMillis()
-    private var lastJobLine: String? = null
     private var imageJob: Job? = null
     private var imageUri: Uri? = null
     private var probeJob: Job? = null
@@ -80,30 +79,58 @@ class DrFlashViewModel : ViewModel() {
     fun clearLog() {
         log.clear()
         logStart = System.currentTimeMillis()
-        lastJobLine = null
+        loggedPhase = null
     }
 
-    /** Logs the job's progress, one line for every 5% step or state change. */
+    private var loggedPhase: String? = null
+
+    /** The drive's name as the screen shows it: /dev/sda for the first one. */
+    fun node(device: UsbMassStorageDeviceDescriptor?): String =
+        "/dev/sd" + ('a' + devices.indexOf(device).coerceAtLeast(0))
+
+    /** Logs the job's state changes. */
     fun logJob(state: ProgressActivityState) {
-        val phase = if (state.isVerifying) "verify" else "write"
-        val line = when (state.jobState) {
-            JobState.SUCCESS -> "[ OK ] done"
-            JobState.RECOVERABLE_ERROR -> "[ !! ] connection to drive lost"
-            JobState.FATAL_ERROR -> "[ !! ] $phase failed: ${state.exception?.message}"
-            JobState.IN_PROGRESS ->
-                if (state.percent < 0) "$phase: getting ready" else "$phase: ${state.percent / 5 * 5}%"
+        val size = shortSize(state.totalBytes)
+        val phase = when (state.jobState) {
+            JobState.SUCCESS -> "done"
+            JobState.RECOVERABLE_ERROR -> "lost"
+            JobState.FATAL_ERROR -> "failed"
+            JobState.IN_PROGRESS -> if (state.isVerifying) "verify" else "write"
         }
-        if (line == lastJobLine) return
-        lastJobLine = line
-        addLog(
-            line,
-            when (state.jobState) {
-                JobState.SUCCESS -> Level.OK
-                JobState.RECOVERABLE_ERROR -> Level.WARN
-                JobState.FATAL_ERROR -> Level.ERROR
-                JobState.IN_PROGRESS -> Level.INFO
+        // Wait for the first update that knows the size
+        if (phase == loggedPhase || (phase == "write" && state.totalBytes <= 0)) return
+        val previous = loggedPhase
+        loggedPhase = phase
+        when (phase) {
+            "write" -> {
+                if (previous == null) addLog("usb: ${node(state.destDevice)} opened")
+                addLog("write: $size")
             }
-        )
+
+            "verify" -> {
+                addLog("write: done", Level.OK)
+                addLog("verify: reading back")
+            }
+
+            "done" -> {
+                if (!verifySkipped && image?.uf2 != true) addLog("verify: $size match", Level.OK)
+                addLog(if (image?.uf2 == true) "board restarted" else "safe to unplug", Level.OK)
+            }
+
+            "lost" -> {
+                addLog("ERR: USB transfer failed", Level.ERROR)
+                addLog("waiting for drive...", Level.WARN)
+            }
+
+            "failed" -> {
+                addLog(
+                    if (state.exception is VerificationFailedException) "ERR: data differs"
+                    else "ERR: ${state.exception?.message}",
+                    Level.ERROR
+                )
+                addLog("exit status 1", Level.ERROR)
+            }
+        }
     }
 
     fun openImage(context: Context, uri: Uri) {
@@ -120,7 +147,6 @@ class DrFlashViewModel : ViewModel() {
         imageJob = viewModelScope.launch {
             val info = withContext(Dispatchers.IO) { readInfo(app, uri) }
             image = info
-            addLog("image: ${info.name}")
             sha256 = withContext(Dispatchers.IO) {
                 try {
                     val digest = MessageDigest.getInstance("SHA-256")
@@ -183,7 +209,6 @@ class DrFlashViewModel : ViewModel() {
         val current = selected
         if (current != null && found.none { it == current }) {
             select(null)
-            addLog("[WARN] drive removed", Level.WARN)
         }
         if (selected == null) found.singleOrNull()?.let { select(it) }
     }
@@ -194,7 +219,6 @@ class DrFlashViewModel : ViewModel() {
             probing = false
             permission = false
             driveSize = null
-            if (device != null) addLog("drive: ${device.name} (${device.vidpid})")
         }
         selected = device
         overlay = Overlay.NONE
@@ -228,7 +252,6 @@ class DrFlashViewModel : ViewModel() {
             }
             if (selected == device) {
                 driveSize = size?.takeIf { it > 0 }
-                driveSize?.let { addLog("drive size: ${it.toHRSize()}") }
                 probing = false
             }
         }

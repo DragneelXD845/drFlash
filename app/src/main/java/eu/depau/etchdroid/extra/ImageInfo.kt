@@ -25,6 +25,22 @@ fun isoVolumeLabel(header: ByteArray): String? {
 
 /** Human name of the image: OpenWrt version from the file name, else the ISO label. */
 fun describeImage(name: String, header: ByteArray): String? {
-    OPENWRT_VERSION.find(name.lowercase())?.let { return "OpenWrt ${it.groupValues[1]}" }
+    OPENWRT_VERSION.find(name.lowercase())?.let {
+        val arch = if ("x86-64" in name.lowercase()) " (x86-64)" else ""
+        return "OpenWrt ${it.groupValues[1]}$arch"
+    }
     return isoVolumeLabel(header)
+}
+
+/** Size as the screen writes it: 640K, 846M, 5.8G. */
+fun shortSize(bytes: Long): String {
+    val (unit, suffix) = when {
+        bytes >= 1_000_000_000L -> 1e9 to "G"
+        bytes >= 1_000_000L -> 1e6 to "M"
+        else -> 1e3 to "K"
+    }
+    val value = bytes / unit
+    val text = if (suffix == "G") String.format(java.util.Locale.US, "%.1f", value).removeSuffix(".0")
+    else Math.round(value).toString()
+    return text + suffix
 }

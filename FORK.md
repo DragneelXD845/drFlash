@@ -98,4 +98,7 @@ Setelah sinkron, periksa:
 - [ ] Impor `DrFlashActivity as ProgressActivity` di `WorkerService.kt` masih ada.
 - [ ] Daftar di halaman `man` masih sama dengan daftar perangkat dan image asli.
 
+Font JetBrains Mono (SIL OFL 1.1, cocok dengan GPL v3) ada di `app/src/main/res/font/`, lisensinya di
+`app/src/main/assets/licenses/`.
+
 Layar ini tidak meminta persetujuan telemetri, jadi hanya varian `foss` yang dirilis.

@@ -5,6 +5,7 @@ import eu.depau.etchdroid.extra.compressedExtension
 import eu.depau.etchdroid.extra.describeImage
 import eu.depau.etchdroid.extra.isWindowsName
 import eu.depau.etchdroid.extra.isoVolumeLabel
+import eu.depau.etchdroid.extra.shortSize
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -28,10 +29,18 @@ class ImageInfoTest {
     @Test
     fun readsOpenWrtVersionFromName() {
         assertEquals(
-            "OpenWrt 24.10.0",
+            "OpenWrt 24.10.0 (x86-64)",
             describeImage("openwrt-24.10.0-x86-64-generic-ext4-combined.img", ByteArray(0))
         )
         assertNull(describeImage("disk.img", ByteArray(0)))
+    }
+
+    @Test
+    fun formatsSizesLikeTheMockup() {
+        assertEquals("640K", shortSize(640_000))
+        assertEquals("846M", shortSize(846_000_000))
+        assertEquals("5.8G", shortSize(5_800_000_000))
+        assertEquals("32G", shortSize(32_000_000_000))
     }
 
     @Test
