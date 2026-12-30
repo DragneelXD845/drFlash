@@ -193,7 +193,7 @@ fun DrFlashScreen(
 
     TerminalTheme {
         if (viewModel.splash) {
-            Splash(viewModel.devices.size) { viewModel.splash = false }
+            Splash { viewModel.splash = false }
             return@TerminalTheme
         }
         Column(
@@ -245,7 +245,7 @@ private const val SPLASH_STEPS = 20
 private const val SPLASH_STEP_MS = 60L
 
 @Composable
-private fun Splash(drives: Int, done: () -> Unit) {
+private fun Splash(done: () -> Unit) {
     var step by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         while (step < SPLASH_STEPS) {
@@ -259,19 +259,13 @@ private fun Splash(drives: Int, done: () -> Unit) {
             .fillMaxSize()
             .background(TermBackground)
             .safeDrawingPadding()
+            .padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.Center,
-        ) { Banner() }
-        Column(
-            Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ProgressBar(step * 100 / SPLASH_STEPS, TermGreen)
-            Text("$ ./drflash", fontSize = 12.sp, color = TermMuted)
-        }
-        StatusBar("BOOT", drives)
+        Banner()
+        Box(Modifier.padding(top = 6.dp)) { DashedLine() }
+        Text("$ ./drflash", fontSize = 12.sp, color = TermMuted)
+        ProgressBar(step * 100 / SPLASH_STEPS, TermGreen)
     }
 }
 
