@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -145,8 +147,9 @@ private fun TerminalTheme(content: @Composable () -> Unit) {
             onBackground = TermText, onSurface = TermText,
         ),
         typography = Typography(bodyLarge = mono, bodyMedium = mono),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides TermText, content = content)
+    }
 }
 
 @Composable
@@ -201,7 +204,7 @@ fun DrFlashScreen(
                     Modifier
                         .fillMaxSize()
                         .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                        .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 14.dp),
+                        .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Banner()
@@ -351,7 +354,10 @@ private fun ImageBox(vm: DrFlashViewModel, mode: Mode, pick: () -> Unit) {
             buildAnnotatedString {
                 append("sha256 ")
                 withStyle(SpanStyle(color = TermText)) {
-                    append(vm.sha256 ?: "computing... ${vm.sha256Percent}%")
+                    append(
+                        vm.sha256?.toList()?.joinToString("\u200B")
+                            ?: "computing... ${vm.sha256Percent}%"
+                    )
                 }
             },
             fontSize = 11.sp,
@@ -439,9 +445,9 @@ private fun ProgressBlock(vm: DrFlashViewModel, job: ProgressActivityState, mode
                 (left?.let { " · ~%02d:%02d".format(it / 60, it % 60) } ?: "")
         }
 
-        Mode.PERM -> "0M / $total · need permission"
+        Mode.PERM -> "${zero(total)} / $total · need permission"
         Mode.WARN -> "-- / -- · not ready"
-        else -> if (vm.image != null && vm.selected != null) "0M / $total · waiting to start"
+        else -> if (vm.image != null && vm.selected != null) "${zero(total)} / $total · waiting to start"
         else "-- / -- · no job"
     }
 
@@ -482,7 +488,7 @@ private fun ProgressBar(percent: Int, color: Color) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val charWidth = remember(density) { measurer.measure("#".repeat(20), style).size.width / 20f }
         // 7 characters go to the brackets and " 100%"
-        val cells = ((constraints.maxWidth / charWidth).toInt() - 7).coerceAtLeast(10)
+        val cells = ((constraints.maxWidth / charWidth).toInt() - 7).coerceIn(10, 29)
         val filled = Math.round(percent * cells / 100f)
         Text(
             buildAnnotatedString {
@@ -505,7 +511,7 @@ private fun DashedLine() {
     Box(
         Modifier.fillMaxWidth().height(1.dp).drawBehind {
             drawLine(
-                TermLine, Offset(0f, 0f), Offset(size.width, 0f), strokeWidth = size.height * 2,
+                TermLine, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = size.height,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
             )
         }
@@ -632,6 +638,9 @@ private fun output(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode)
         )
     }
 }
+
+/** Zero in the same unit as [total]: 0K for a small firmware file. */
+private fun zero(total: String) = if (total.endsWith("K")) "0K" else "0M"
 
 private fun askForNotifications(job: ProgressActivityState) =
     job.showNotificationsBanner && !job.notificationsPermission
