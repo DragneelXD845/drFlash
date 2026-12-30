@@ -197,27 +197,34 @@ fun DrFlashScreen(
         ) {
             Header(enabled = !viewModel.jobStarted) { viewModel.overlay = it }
             BoxWithConstraints(Modifier.weight(1f)) {
-                // Short screens and large fonts can't hold everything: scroll the whole page
+                // Short screens and large fonts can't hold everything: the page scrolls
+                // above the buttons, which stay at the bottom as in the mockup
                 val short = maxHeight < 660.dp || LocalDensity.current.fontScale > 1.1f
                 val page = mode == Mode.MAN || mode == Mode.FETCH
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                         .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Banner()
-                    if (!page) {
-                        ImageBox(viewModel, mode, actions.pickImage)
-                        TargetBox(viewModel, job, mode)
-                        ProgressBlock(viewModel, job, mode)
-                    }
-                    val lines = output(viewModel, job, mode)
-                    if (short) {
-                        Output(lines, Modifier)
-                    } else {
-                        Output(lines, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Banner()
+                        if (!page) {
+                            ImageBox(viewModel, mode, actions.pickImage)
+                            TargetBox(viewModel, job, mode)
+                            ProgressBlock(viewModel, job, mode)
+                        }
+                        val lines = output(viewModel, job, mode)
+                        if (short) {
+                            Output(lines, Modifier)
+                        } else {
+                            Output(lines, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                        }
                     }
                     Buttons(buttons(viewModel, job, mode, actions))
                 }

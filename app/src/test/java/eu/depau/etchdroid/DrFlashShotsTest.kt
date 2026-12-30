@@ -17,9 +17,11 @@ import eu.depau.etchdroid.ui.JobState
 import eu.depau.etchdroid.ui.ProgressActivityViewModel
 import eu.depau.etchdroid.utils.exception.MissingPermissionException
 import eu.depau.etchdroid.utils.exception.VerificationFailedException
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -41,7 +43,7 @@ class DrFlashShotsTest {
     )
     private val hash = "9f2c4a7e1b8d3056c4e9a12f7d6b8c3a5e0f94d2b17c6a8e3f5d20b9c4a1e7f8"
 
-    private fun shot(name: String, setUp: (DrFlashViewModel, ProgressActivityViewModel) -> Unit) {
+    private fun shot(name: String, setUp: (DrFlashViewModel, ProgressActivityViewModel) -> Unit): Bitmap {
         setUpMockTelemetry()
         val controller = Robolectric.buildActivity(DrFlashActivity::class.java).setup()
         val activity = controller.get()
@@ -55,6 +57,7 @@ class DrFlashShotsTest {
         File("build/screenshots").apply { mkdirs() }
             .resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         controller.pause().stop().destroy()
+        return bitmap
     }
 
     private fun DrFlashViewModel.picked(image: ImageInfo = ubuntu) {
@@ -89,6 +92,15 @@ class DrFlashShotsTest {
     private val start = arrayOf(
         Triple(0f, "usb: /dev/sda opened", Level.INFO), Triple(0.214f, "write: 846M", Level.INFO)
     )
+
+    /** A phone-sized window too short for the whole page: the button stays at the bottom. */
+    @Test
+    fun shortScreenKeepsButtonsAtBottom() {
+        RuntimeEnvironment.setQualifiers("w360dp-h640dp-xhdpi")
+        val bitmap = shot("SatuSiapPendek") { vm, _ -> vm.picked() }
+        // Inside the left edge of [ write ]: 26dp from the left, 56dp from the bottom
+        assertEquals(0xFF5CFF8F.toInt(), bitmap.getPixel(52, bitmap.height - 112))
+    }
 
     @Test
     fun screens() {
