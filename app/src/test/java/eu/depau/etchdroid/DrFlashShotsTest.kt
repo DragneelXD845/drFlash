@@ -93,15 +93,6 @@ class DrFlashShotsTest {
         Triple(0f, "usb: /dev/sda opened", Level.INFO), Triple(0.214f, "write: 846M", Level.INFO)
     )
 
-    /** A phone-sized window too short for the whole page: the button stays at the bottom. */
-    @Test
-    fun shortScreenKeepsButtonsAtBottom() {
-        RuntimeEnvironment.setQualifiers("w360dp-h640dp-xhdpi")
-        val bitmap = shot("SatuSiapPendek") { vm, _ -> vm.picked() }
-        // Inside the left edge of [ write ]: 26dp from the left, 56dp from the bottom
-        assertEquals(0xFF5CFF8F.toInt(), bitmap.getPixel(52, bitmap.height - 112))
-    }
-
     @Test
     fun screens() {
         shot("Satu") { vm, _ -> vm.devices = listOf(drive) }
@@ -163,5 +154,12 @@ class DrFlashShotsTest {
             )
         }
         shot("SatuTentang") { vm, _ -> vm.devices = listOf(drive); vm.overlay = Overlay.FETCH }
+
+        // Last, because it changes the window size: too short for the whole page, the
+        // button must still be at the bottom
+        RuntimeEnvironment.setQualifiers("w360dp-h640dp-xhdpi")
+        val short = shot("SatuSiapPendek") { vm, _ -> vm.picked() }
+        // Inside the left edge of [ write ]: 26dp from the left, 56dp from the bottom
+        assertEquals(0xFF5CFF8F.toInt(), short.getPixel(52, short.height - 112))
     }
 }
