@@ -155,6 +155,9 @@ class DrFlashShotsTest {
         }
         shot("SatuTentang") { vm, _ -> vm.devices = listOf(drive); vm.overlay = Overlay.FETCH }
 
+        // About 40% of the way: the clock only moves half a second in shot()
+        shot("SatuSplash") { vm, _ -> vm.splash = true }
+
         // Last, because it changes the window size: too short for the whole page, the
         // button must still be at the bottom
         RuntimeEnvironment.setQualifiers("w360dp-h640dp-xhdpi")

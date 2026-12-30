@@ -59,6 +59,7 @@ class DrFlashViewModel : ViewModel() {
     var probing by mutableStateOf(false)
         internal set
     var overlay by mutableStateOf(Overlay.NONE)
+    var splash by mutableStateOf(false)
     var windowsBypass by mutableStateOf(false)
 
     /** Whether a write job exists, running or ended. */

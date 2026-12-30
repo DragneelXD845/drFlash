@@ -80,6 +80,7 @@ class DrFlashActivity : ActivityBase() {
     private fun onJobIntent(intent: Intent) {
         mViewModel.jobStarted = true
         mViewModel.overlay = Overlay.NONE
+        mViewModel.splash = false
         mJob.updateFromIntent(intent)
         val state = mJob.state.value
         state.sourceUri?.let { mViewModel.openImage(this, it) }
@@ -113,7 +114,11 @@ class DrFlashActivity : ActivityBase() {
                 addAction(Intents.FINISHED)
             })
 
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) {
+            // Only when opened from the launcher, not for a file or a notification
+            mViewModel.splash = intent.action == Intent.ACTION_MAIN && !isJobRunning()
+            handleIntent(intent)
+        }
 
         setContent {
             DrFlashScreen(

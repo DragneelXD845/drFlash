@@ -80,7 +80,7 @@ git diff --name-only --diff-filter=MDR upstream/main...HEAD
 | File | Alasan |
 | --- | --- |
 | `app/build.gradle.kts` | Identitas drFlash di blok `foss`, dan tanda tangan dari environment (blok di akhir file). |
-| `app/src/main/AndroidManifest.xml` | Pintu masuk (ikon, buka file ISO/IMG) pindah ke `extra/DrFlashActivity`. |
+| `app/src/main/AndroidManifest.xml` | Pintu masuk (ikon, buka file ISO/IMG) pindah ke `extra/DrFlashActivity`, dengan tema jendela hitam `DrFlashTheme`. |
 | `app/src/main/java/eu/depau/etchdroid/service/WorkerService.kt` | Satu baris impor, supaya notifikasi membuka layar satu halaman. |
 
 ## 7. UI satu layar

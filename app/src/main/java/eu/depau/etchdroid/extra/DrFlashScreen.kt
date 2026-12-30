@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,11 +33,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
@@ -68,7 +72,6 @@ import eu.depau.etchdroid.ui.theme.TermBackground
 import eu.depau.etchdroid.ui.theme.TermGreen
 import eu.depau.etchdroid.ui.theme.TermLine
 import eu.depau.etchdroid.ui.theme.TermMuted
-import eu.depau.etchdroid.ui.theme.TermPanel
 import eu.depau.etchdroid.ui.theme.TermRed
 import eu.depau.etchdroid.ui.theme.TermText
 import eu.depau.etchdroid.utils.exception.VerificationFailedException
@@ -189,6 +192,10 @@ fun DrFlashScreen(
     }
 
     TerminalTheme {
+        if (viewModel.splash) {
+            Splash(viewModel.devices.size) { viewModel.splash = false }
+            return@TerminalTheme
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -231,6 +238,37 @@ fun DrFlashScreen(
             }
             StatusBar(if (mode == Mode.READY && isFlash(viewModel)) "READY" else mode.name, viewModel.devices.size)
         }
+    }
+}
+
+private const val SPLASH_STEPS = 20
+private const val SPLASH_STEP_MS = 60L
+
+@Composable
+private fun Splash(drives: Int, done: () -> Unit) {
+    var step by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (step < SPLASH_STEPS) {
+            delay(SPLASH_STEP_MS)
+            step++
+        }
+        done()
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(TermBackground)
+            .safeDrawingPadding()
+    ) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        ) {
+            Banner()
+            Box(Modifier.padding(top = 10.dp)) { ProgressBar(step * 100 / SPLASH_STEPS, TermGreen) }
+            Text("$ ./drflash", fontSize = 12.sp, color = TermMuted)
+        }
+        StatusBar("BOOT", drives)
     }
 }
 
@@ -306,19 +344,37 @@ private fun TitledBox(
             Modifier
                 .padding(top = 8.dp)
                 .fillMaxWidth()
-                .background(TermPanel, Corner)
+                .background(TermBackground, Corner)
                 .border(1.dp, accent, Corner)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
             content = content,
         )
-        Text(
-            "┤ $title ├",
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            color = accent,
-            modifier = Modifier.offset(x = 10.dp).background(TermBackground).padding(horizontal = 6.dp),
-        )
+        // The title sits in [ ] drawn here, so that the box's top line runs into the brackets
+        Row(Modifier.offset(x = 10.dp).background(TermBackground)) {
+            Bracket(accent, opening = true)
+            Text(
+                title,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
+                color = accent,
+                modifier = Modifier.padding(horizontal = 5.dp),
+            )
+            Bracket(accent, opening = false)
+        }
     }
+}
+
+/** Its middle is level with the box's top line: 2 + 13 / 2 = 8.5 dp. */
+@Composable
+private fun Bracket(color: Color, opening: Boolean) {
+    Box(
+        Modifier.padding(top = 2.dp).size(width = 4.dp, height = 13.dp).drawBehind {
+            val line = 1.dp.toPx()
+            drawRect(color, Offset(if (opening) 0f else size.width - line, 0f), Size(line, size.height))
+            drawRect(color, Offset.Zero, Size(size.width, line))
+            drawRect(color, Offset(0f, size.height - line), Size(size.width, line))
+        }
+    )
 }
 
 @Composable
