@@ -262,10 +262,13 @@ private fun Splash(drives: Int, done: () -> Unit) {
     ) {
         Column(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.Center,
+        ) { Banner() }
+        Column(
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Banner()
-            Box(Modifier.padding(top = 10.dp)) { ProgressBar(step * 100 / SPLASH_STEPS, TermGreen) }
+            ProgressBar(step * 100 / SPLASH_STEPS, TermGreen)
             Text("$ ./drflash", fontSize = 12.sp, color = TermMuted)
         }
         StatusBar("BOOT", drives)
@@ -831,12 +834,14 @@ private fun TermButton(action: Action, modifier: Modifier) {
 
 @Composable
 private fun StatusBar(mode: String, drives: Int) {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(TermLine))
+    // Kept away from the sides, which rounded screen corners would cut off
     Row(
-        Modifier.fillMaxWidth().background(TermGreen).padding(horizontal = 12.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().background(TermBackground).padding(horizontal = 28.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         listOf("[drflash] 0:flash*", mode, "usb:$drives").forEach {
-            Text(it, fontSize = 11.sp, color = Ink, fontWeight = FontWeight.Bold)
+            Text(it, fontSize = 11.sp, color = TermGreen, fontWeight = FontWeight.Bold)
         }
     }
 }
