@@ -39,8 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
@@ -83,7 +85,7 @@ import java.util.Locale
 
 private const val SERVICE_SILENCE_TIMEOUT = 11 * 1000L
 private const val VISIBLE_LOG_LINES = 12
-private const val BANNER = " ┌──────────────┬───┐\n │  drFlash     │▪ ▪├\n └──────────────┴───┘"
+private const val BLINK_MS = 500L
 
 private val Corner = RoundedCornerShape(4.dp)
 private val Ink = Color(0xFF07100A)
@@ -202,7 +204,7 @@ fun DrFlashScreen(
                 .background(TermBackground)
                 .safeDrawingPadding()
         ) {
-            Header(enabled = !viewModel.jobStarted) { viewModel.overlay = it }
+            Header(mode, running, enabled = !viewModel.jobStarted) { viewModel.overlay = it }
             BoxWithConstraints(Modifier.weight(1f)) {
                 // Short screens and large fonts can't hold everything: the page scrolls
                 // above the buttons, which stay at the bottom as in the mockup
@@ -220,7 +222,7 @@ fun DrFlashScreen(
                             .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Banner()
+                        Banner(mode)
                         if (!page) {
                             ImageBox(viewModel, mode, actions.pickImage)
                             TargetBox(viewModel, job, mode)
@@ -262,17 +264,24 @@ private fun Splash(done: () -> Unit) {
             .padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        Banner()
+        SplashLogo()
         Box(Modifier.padding(top = 6.dp)) { DashedLine() }
         Text("$ ./drflash", fontSize = 12.sp, color = TermMuted)
         ProgressBar(step * 100 / SPLASH_STEPS, TermGreen)
     }
 }
 
+/** A prompt that follows the page; the buttons are gone while the drive is being written. */
 @Composable
-private fun Header(enabled: Boolean, open: (Overlay) -> Unit) {
+private fun Header(mode: Mode, running: Boolean, enabled: Boolean, open: (Overlay) -> Unit) {
+    val command = when {
+        running -> "dd"
+        mode == Mode.MAN -> "man drflash"
+        mode == Mode.FETCH -> "drfetch"
+        else -> "_"
+    }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 3.dp),
+        Modifier.fillMaxWidth().heightIn(min = 38.dp).padding(horizontal = 18.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -281,50 +290,106 @@ private fun Header(enabled: Boolean, open: (Overlay) -> Unit) {
                 withStyle(SpanStyle(color = TermGreen, fontWeight = FontWeight.Bold)) {
                     append("user@drflash")
                 }
-                append(":~$")
+                append(if (running) ":~/write$ " else ":~$ ")
+                withStyle(SpanStyle(color = TermText)) { append(command) }
             },
             color = TermMuted,
             fontSize = 12.sp,
             modifier = Modifier.weight(1f),
         )
-        SmallButton("man", enabled) { open(Overlay.MAN) }
-        SmallButton("fetch", enabled) { open(Overlay.FETCH) }
+        if (!running) {
+            SmallButton("[man]", enabled, mode == Mode.MAN) { open(Overlay.MAN) }
+            SmallButton("[fetch]", enabled, mode == Mode.FETCH) { open(Overlay.FETCH) }
+        }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(TermLine))
 }
 
 @Composable
-private fun SmallButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun SmallButton(text: String, enabled: Boolean, active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
             .widthIn(min = 44.dp)
             .heightIn(min = 32.dp)
-            .border(1.dp, TermLine, Corner)
+            .border(1.dp, if (active) TermGreen else TermLine, Corner)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TermMuted) }
+    ) {
+        Text(
+            text, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            color = if (active) TermGreen else TermMuted,
+        )
+    }
+}
+
+/** The mark beside the name. The bolt and the two lines under the name follow the job. */
+@Composable
+private fun Banner(mode: Mode) {
+    val writing = mode == Mode.WRITE || mode == Mode.VERIFY
+    val bolt = when (mode) {
+        Mode.DONE -> TermGreen
+        Mode.FAILED -> TermRed
+        else -> TermAmber
+    }
+    var lit by remember { mutableStateOf(true) }
+    LaunchedEffect(writing) {
+        lit = true
+        while (writing) {
+            delay(BLINK_MS)
+            lit = !lit
+        }
+    }
+    val glow = if ((writing && lit) || mode == Mode.DONE || mode == Mode.FAILED) 1f else 0f
+    val (first, second) = when (mode) {
+        Mode.WRITE -> "writing…" to "do not unplug"
+        Mode.VERIFY -> "verifying…" to "do not unplug"
+        Mode.DONE -> "done" to "safe to unplug"
+        Mode.LOST -> "drive lost" to "replug to resume"
+        Mode.FAILED -> "failed" to "try again or use another drive"
+        else -> "write images to USB" to "no root · GPLv3"
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DrFlashMark(92.dp, bolt, glow)
+        Column {
+            Text(
+                buildAnnotatedString {
+                    append("dr")
+                    withStyle(
+                        SpanStyle(color = TermGreen, shadow = Shadow(TermGreen.copy(alpha = 0.6f), Offset.Zero, 24f))
+                    ) { append("Flash") }
+                },
+                fontSize = 30.sp,
+                lineHeight = 36.sp,
+                fontWeight = FontWeight.Bold,
+                softWrap = false,
+                modifier = Modifier.clearAndSetSemantics { contentDescription = "drFlash" },
+            )
+            Text(first, fontSize = 11.sp, lineHeight = 16.sp, color = TermMuted)
+            Text(second, fontSize = 11.sp, lineHeight = 16.sp, color = TermMuted)
+        }
+    }
 }
 
 @Composable
-private fun Banner() {
-    Column {
+private fun SplashLogo() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        DrFlashMark(190.dp, TermAmber, 1f)
         Text(
-            BANNER,
+            "DRFLASH",
             style = TextStyle(
-                fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                lineHeight = 17.5.sp, color = TermGreen,
-                shadow = Shadow(TermGreen.copy(alpha = 0.6f), Offset.Zero, 16f),
+                fontFamily = Mono, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 40.sp,
+                letterSpacing = 8.sp, color = TermGreen,
+                shadow = Shadow(TermGreen, Offset.Zero, 24f),
             ),
             softWrap = false,
-            modifier = Modifier.clearAndSetSemantics { contentDescription = "drFlash" },
+            // the letter spacing after the last letter would push the word off centre
+            modifier = Modifier.padding(start = 8.dp),
         )
-        Text(
-            "// write images to USB · no root · GPLv3",
-            fontSize = 11.sp,
-            color = TermMuted,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+        Text("write images to USB · no root · GPLv3", fontSize = 11.sp, color = TermMuted)
     }
 }
 
@@ -333,6 +398,7 @@ private fun Banner() {
 private fun TitledBox(
     title: String,
     accent: Color,
+    glow: Boolean,
     onClick: (() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -341,6 +407,7 @@ private fun TitledBox(
             Modifier
                 .padding(top = 8.dp)
                 .fillMaxWidth()
+                .then(if (glow) Modifier.glow(accent) else Modifier)
                 .background(TermBackground, Corner)
                 .border(1.dp, accent, Corner)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
@@ -358,6 +425,20 @@ private fun TitledBox(
             )
             Bracket(accent, opening = false)
         }
+    }
+}
+
+/** A soft light around a box with 4 dp corners. */
+private fun Modifier.glow(color: Color) = drawBehind {
+    for (i in 1..8) {
+        val spread = i.dp.toPx()
+        drawRoundRect(
+            color.copy(alpha = 0.22f * (9 - i) / 8f),
+            topLeft = Offset(-spread, -spread),
+            size = Size(size.width + 2 * spread, size.height + 2 * spread),
+            cornerRadius = CornerRadius(4.dp.toPx() + spread),
+            style = Stroke(1.5.dp.toPx()),
+        )
     }
 }
 
@@ -390,12 +471,14 @@ private fun Field(key: String, value: String, info: String) {
 @Composable
 private fun ImageBox(vm: DrFlashViewModel, mode: Mode, pick: () -> Unit) {
     val image = vm.image
+    val next = mode == Mode.IDLE && image == null
     val accent = when {
+        next -> TermGreen
         image == null -> TermMuted
         mode == Mode.WARN -> TermAmber
         else -> TermGreen
     }
-    TitledBox("1 · image", accent, onClick = if (vm.jobStarted) null else pick) {
+    TitledBox("1 · image", accent, glow = next, onClick = if (vm.jobStarted) null else pick) {
         if (image == null) {
             Field("if", "[ select image ]", "no file")
             return@TitledBox
@@ -431,13 +514,15 @@ private fun ImageBox(vm: DrFlashViewModel, mode: Mode, pick: () -> Unit) {
 @Composable
 private fun TargetBox(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode) {
     val device = if (vm.jobStarted) job.destDevice else vm.selected
+    val next = mode == Mode.IDLE && vm.image != null && device == null
     val accent = when {
+        next -> TermAmber
         device == null -> TermMuted
         mode == Mode.PERM || mode == Mode.LOST -> TermAmber
         else -> TermRed
     }
     val canChoose = !vm.jobStarted && vm.devices.isNotEmpty()
-    TitledBox("2 · target", accent, onClick = if (canChoose) ({ vm.overlay = Overlay.SELECT }) else null) {
+    TitledBox("2 · target", accent, glow = next, onClick = if (canChoose) ({ vm.overlay = Overlay.SELECT }) else null) {
         if (device == null) {
             val count = vm.devices.size
             Field(
@@ -665,7 +750,6 @@ private fun output(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode)
         )
 
         Mode.MAN -> listOf(
-            Out("$ man drflash", TermMuted),
             Out("# devices", TermMuted),
             Out("[ OK ] USB flash drives", TermGreen),
             Out("[ OK ] memory cards via USB adapter", TermGreen),
@@ -678,7 +762,6 @@ private fun output(vm: DrFlashViewModel, job: ProgressActivityState, mode: Mode)
         )
 
         Mode.FETCH -> listOf(
-            Out("$ drfetch", TermMuted),
             Out("user@drflash", TermGreen),
             Out("------------", TermMuted),
             Out("App:     drFlash v${BuildConfig.VERSION_NAME}"),
