@@ -5,6 +5,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -260,7 +266,11 @@ private fun Splash(done: () -> Unit) {
         Modifier
             .fillMaxSize()
             .background(TermBackground)
-            .safeDrawingPadding()
+            // Centred on the whole width, cutout or not, and no wider than in portrait: the
+            // starting window (drawable-v24/drflash_window) shows the same picture
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
+            .wrapContentWidth()
+            .widthIn(max = 441.dp)
             .padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
