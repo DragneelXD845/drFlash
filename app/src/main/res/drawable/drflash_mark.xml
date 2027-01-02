@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sama dengan DrFlashMark di DrFlashLogo.kt -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="190dp" android:height="142.5dp"
+    android:viewportWidth="96" android:viewportHeight="72">
+<group android:translateX="-6" android:translateY="-19">
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#125CFF8F" android:strokeWidth="10" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#295CFF8F" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:fillColor="#0C1A12"/>
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#5CFF8F" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<group android:scaleX="-1" android:pivotX="54">
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#125CFF8F" android:strokeWidth="10" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#295CFF8F" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:fillColor="#0C1A12"/>
+<path android:pathData="M40,48C34,34 24,25 9,22C16,32 18,39 17,47C22,44 28,46 31,51C27,53 25,58 25,63C30,60 36,62 38,67C38,69 39,71 40,72" android:strokeColor="#5CFF8F" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</group>
+<path android:pathData="M48,23H60A2,2 0,0 1,62 25V40H46V25A2,2 0,0 1,48 23Z" android:fillColor="#D6E2D8"/>
+<path android:pathData="M49,28h3.5v5h-3.5ZM55.5,28h3.5v5h-3.5Z" android:fillColor="#000000"/>
+<path android:pathData="M40,39H68V73L54,89L40,73Z" android:strokeColor="#125CFF8F" android:strokeWidth="10.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M40,39H68V73L54,89L40,73Z" android:strokeColor="#295CFF8F" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M40,39H68V73L54,89L40,73Z" android:fillColor="#0C1A12"/>
+<path android:pathData="M40,39H68V73L54,89L40,73Z" android:strokeColor="#5CFF8F" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<path android:pathData="M58,46L47,63H54L51,78L62,59H55Z" android:fillColor="#FFC857"/>
+</group>
+</vector>

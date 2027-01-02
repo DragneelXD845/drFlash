@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jendela awal: logo di posisi yang sama dengan splash, sebelum Compose siap -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/black" />
+    <item
+        android:bottom="140dp"
+        android:drawable="@drawable/drflash_mark"
+        android:gravity="center"
+        android:width="190dp"
+        android:height="142.5dp" />
+</layer-list>
