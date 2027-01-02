@@ -3,5 +3,9 @@
     <!-- tambahan fork: jendela hitam sejak awal, supaya tidak ada kilat putih sebelum splash -->
     <style name="DrFlashTheme" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+        <!-- Tanpa jendela pratinjau: tidak ada layar kosong sebelum splash drFlash -->
+        <item name="android:windowDisablePreview">true</item>
     </style>
 </resources>
